@@ -1072,6 +1072,26 @@ function writeComparisonExports(dir) {
     await ctx5.close();
   });
 
+  await testAsync('Ready-to-paste fixes: dashboard link, drafts, missing words, AI with a key (mocked)', async () => {
+    errors.length = 0;
+    await page.route('https://generativelanguage.googleapis.com/**', rt => rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"title":"AI title","meta":"AI meta","faq_question":"How?","faq_answer":"Like this."}' }] } }] }) }));
+    await page.goto(base + 'app.html?demo'); await toApp();
+    assert.ok(await page.$('.td-row a[href^="#fix?id="]'), 'Draft fix on Today\'s 5');
+    await go('#fix');
+    assert.equal(await text('#view h1'), 'Ready-to-paste fixes');
+    await page.click('#view a[href^="#fix?"]'); await page.waitForSelector('#fx-title');
+    assert.ok((await text('#fx-title')).length > 0 && (await text('#fx-title')).length <= 60, 'template title');
+    assert.ok(/Template from your searches/.test(await text('#fx-badge')), 'template labelled');
+    await page.waitForFunction(() => !/Reading the page/.test(document.getElementById('fx-mb').textContent), null, { timeout: 15000 });
+    assert.ok(/Fully covered/.test(await text('#fx-brief')), 'missing-words brief');
+    await page.evaluate(() => { localStorage.setItem('cw:gemini-key', 'AIzaTESTKEY1234567890abcdef'); localStorage.setItem('cw:ai-pref', 'gemini'); });
+    await page.click('#fx-ai'); await page.waitForSelector('#fx-badge .tag.ai');
+    assert.equal(await text('#fx-title'), 'AI title'); assert.ok(/Gemini with your key/.test(await text('#fx-badge')), 'AI labelled');
+    await page.evaluate(() => { localStorage.removeItem('cw:gemini-key'); localStorage.removeItem('cw:ai-pref'); });
+    await page.unroute('https://generativelanguage.googleapis.com/**');
+    assert.equal(errors.filter(e => !/ERR_/.test(e)).length, 0, 'JS errors: ' + errors.join(' | '));
+  });
+
   await testAsync('landing and legal pages: no broken local links', async () => {
     for (const f of ['index.html', 'privacy.html', 'terms.html']) {
       await page.goto(base + f);

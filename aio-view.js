@@ -18,7 +18,7 @@
     const pages = r.pages.length ? `<div class="tw"><table class="sp-t"><thead><tr><th scope="col">Page</th><th class="r" scope="col">Searches</th><th class="r" scope="col">Clicks/month likely lost</th><th scope="col">What to do</th></tr></thead><tbody>${r.pages.slice(0, 15).map(g => `<tr>
         <td><a href="${esc(g.page.url)}" target="_blank" rel="noopener"><b>${esc(g.page.path)}</b></a><small class="flat"> ${g.q.slice(0, 3).map(q => '“' + esc(q) + '”').join(' · ')}</small></td>
         <td class="r num">${fmtN(g.n)}</td><td class="r num">${fmtN(g.lost)}</td>
-        <td>${g.questions ? 'Answer-first summary of 40–60 words, an FAQ for the questions, headings that match how people ask.' : 'Answer-first summary, clear headings, and details an AI summary cannot give (your data, prices, comparisons).'}</td></tr>`).join('')}</tbody></table></div>`
+        <td>${g.questions ? 'Answer-first summary of 40–60 words, an FAQ for the questions, headings that match how people ask.' : 'Answer-first summary, clear headings, and details an AI summary cannot give (your data, prices, comparisons).'} <a href="#fix?page=${encodeURIComponent(g.page.url)}&q=${encodeURIComponent(g.q[0] || '')}&from=aio">Draft fix</a></td></tr>`).join('')}</tbody></table></div>`
       : '<p class="empty">Connect Search Console to see which page ranks for each search. An export has no search-to-page data.</p>';
     const rows = r.rows.slice(0, 50).map(x => `<tr>
         <td><b>${esc(x.q)}</b>${x.question ? ' <span class="tag watch">Question</span>' : ''}${x.page ? `<small class="flat"> ${esc(x.page.path)}</small>` : ''}</td>
