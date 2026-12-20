@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem("cw:theme");document.documentElement.dataset.theme=t==="light"?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
-<link rel="stylesheet" href="styles.css?v=58">
-<link rel="stylesheet" href="dashboard.css?v=15">
+<link rel="stylesheet" href="styles.css?v=59">
+<link rel="stylesheet" href="dashboard.css?v=16">
 <link rel="stylesheet" href="redesign.css?v=5">
 <link rel="stylesheet" href="pro.css?v=9">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
@@ -67,37 +67,24 @@
         <button type="button" data-days="90" class="on">Last 3 months</button>
         <button type="button" data-days="180">Last 6 months</button>
       </div>
-      <div class="field-row">
-        <label class="field"><span>Search type</span>
-          <select id="pick-type"><option value="web">Web</option><option value="image">Image</option><option value="video">Video</option><option value="news">News</option></select>
-        </label>
-        <label class="field"><span>Device</span>
-          <select id="pick-device"><option value="">All devices</option><option value="MOBILE">Mobile</option><option value="DESKTOP">Desktop</option><option value="TABLET">Tablet</option></select>
-        </label>
-      </div>
-      <label class="field"><span>Only a folder or page (optional)</span><input type="text" id="pick-scope" placeholder="e.g. /blog/ or https://example.com/pricing" autocomplete="off" spellcheck="false"></label>
-      <label class="check"><input type="checkbox" id="pick-exact"> Exactly this page, not everything under it</label>
-      <label class="check"><input type="checkbox" id="pick-compare" checked> Compare with the previous period (needed for content decay)</label>
-      <button class="btn-primary" type="submit" id="pick-go">Analyse property</button>
+      <details class="pick-more" id="pick-more"><summary>More options: search type, device, one folder, comparison</summary>
+        <div class="field-row">
+          <label class="field"><span>Search type</span>
+            <select id="pick-type"><option value="web">Web</option><option value="image">Image</option><option value="video">Video</option><option value="news">News</option></select>
+          </label>
+          <label class="field"><span>Device</span>
+            <select id="pick-device"><option value="">All devices</option><option value="MOBILE">Mobile</option><option value="DESKTOP">Desktop</option><option value="TABLET">Tablet</option></select>
+          </label>
+        </div>
+        <label class="field"><span>Only a folder or page (optional)</span><input type="text" id="pick-scope" placeholder="e.g. /blog/ or https://example.com/pricing" autocomplete="off" spellcheck="false"></label>
+        <label class="check"><input type="checkbox" id="pick-exact"> Exactly this page, not everything under it</label>
+        <label class="check"><input type="checkbox" id="pick-compare" checked> Compare with the previous period (needed for content decay)</label>
+      </details>
+      <button class="btn-primary" type="submit" id="pick-go">Show my 5 actions</button>
+      <p class="pick-hint">Takes under a minute for most sites. You can change the dates, device or folder later from the top bar.</p>
       <p class="progress" id="pick-progress" aria-live="polite"></p>
       <p class="start-error" id="pick-error" role="alert" hidden></p>
       <button class="btn-link" type="button" id="pick-back">Back</button>
-    </form>
-  </div>
-</main>
-
-<!-- ============ SETUP (brand terms) ============ -->
-<main id="setup" class="start" hidden>
-  <div class="start-inner narrow">
-    <div class="brandmark"><span class="logo-dot" aria-hidden="true"></span>Clickwise</div>
-    <h1 class="start-h small">Which searches mention your brand?</h1>
-    <p class="start-p">Branded searches inflate CTR and hide real SEO performance, so Clickwise reports them separately. We guessed these from your domain and top queries. Add misspellings and old names.</p>
-    <form id="setup-form" class="form">
-      <label class="field"><span>Brand terms, separated by commas</span>
-        <textarea id="brand-terms" rows="3"></textarea>
-      </label>
-      <div class="suggest" id="brand-suggest"></div>
-      <button class="btn-primary" type="submit">Build my dashboard</button>
     </form>
   </div>
 </main>
@@ -229,11 +216,14 @@
 <script src="timing-view.js?v=47"></script>
 <script src="daywise-view.js?v=9"></script>
 <script src="overview.js?v=2"></script>
-<script src="decide.js?v=1"></script>
+<script src="decide.js?v=2"></script>
 <script src="today.js?v=2"></script>
 <script src="today-view.js?v=2"></script>
-<script src="decide-view.js?v=1"></script>
-<script src="dashboard.js?v=12"></script>
+<script src="decide-view.js?v=2"></script>
+<script src="revisit.js?v=1"></script>
+<script src="revisit-view.js?v=1"></script>
+<script src="sharelink.js?v=1"></script>
+<script src="dashboard.js?v=13"></script>
 <script src="spikes-view.js?v=3"></script>
 <script src="rootcause-view.js?v=2"></script>
 <script src="watchlist.js?v=1"></script>
@@ -241,6 +231,6 @@
 <script src="calendar-view.js?v=2"></script>
 <script src="shell.js?v=5"></script>
 <script src="theme.js?v=1"></script>
-<script src="app.js?v=50"></script>
+<script src="app.js?v=51"></script>
 </body>
 </html>

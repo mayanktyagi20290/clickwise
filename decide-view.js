@@ -40,7 +40,7 @@
   const weekLine = S => S.week ? `Last 7 days with data: ${esc(fmtD(S.week.start))} – ${esc(fmtD(S.week.end))}. Searches and topics compare the loaded period with the one before.` : 'Searches and topics compare the loaded period with the one before.';
   function summaryCard(A, D) {
     const c = ctx(A, D);
-    return `<section class="db-card dc"><div class="db-h"><h2>Weekly owner summary <small>· from your Search Console data, not AI-generated</small></h2><span><button type="button" class="btn-link" data-dc-copy>Copy</button> · <a href="#decide">Business decisions</a></span></div>${summaryHtml(c.summary, true)}<p class="td-note">${weekLine(c.summary)}</p></section>`;
+    return `<section class="db-card dc"><div class="db-h"><h2>Weekly owner summary <small>· from your Search Console data, not AI-generated</small></h2><span class="dc-acts"><button type="button" class="btn-link" data-dc-copy>Copy</button> · <button type="button" class="btn-link" data-dc-share>Share link</button> · <button type="button" class="btn-link" data-dc-pdf>PDF</button> · <a href="#decide">Business decisions</a></span></div>${summaryHtml(c.summary, true)}<p class="td-note">${weekLine(c.summary)}</p></section>`;
   }
 
   // ── Money pages ──
@@ -107,23 +107,41 @@
       <h3 class="dc-h3">Searches people see but skip</h3>${q}</section>`;
   }
 
-  function bindCopy(root, c, site) {
-    root.querySelectorAll('[data-dc-copy]').forEach(b => b.addEventListener('click', () => {
-      const txt = X.summaryText(c.summary, site);
-      const ok = () => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, () => { b.textContent = 'Could not copy'; });
-      else b.textContent = 'Could not copy';
+  // Copies text; where the browser blocks the clipboard, the text is shown in a box to copy by hand.
+  function copyOut(b, txt, label, done) {
+    const ok = () => { b.textContent = done; setTimeout(() => { b.textContent = label; }, 1800); };
+    const manual = () => { window.prompt('Copy this:', txt); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, manual);
+    else manual();
+  }
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  function shareUrl(c, D) { const SH = window.CW_SHARE; return SH ? SH.url(location.href, SH.payload(c.summary, D, today())) : null; }
+  function bindCopy(root, c, D) {
+    const site = D.site;
+    root.querySelectorAll('[data-dc-copy]').forEach(b => b.addEventListener('click', () => copyOut(b, X.summaryText(c.summary, site), 'Copy', 'Copied')));
+    // the link holds the summary itself (after the #), so it opens anywhere without Clickwise or a sign-in
+    root.querySelectorAll('[data-dc-share]').forEach(b => b.addEventListener('click', () => {
+      let u; try { u = shareUrl(c, D); } catch (e) { u = null; }
+      if (!u) { b.textContent = 'Could not make a link'; return; }
+      copyOut(b, u, 'Share link', 'Link copied');
+    }));
+    root.querySelectorAll('[data-dc-pdf]').forEach(b => b.addEventListener('click', () => {
+      let u; try { u = shareUrl(c, D); } catch (e) { u = null; }
+      if (!u) { b.textContent = 'Could not open'; return; }
+      // a one-page summary that opens the print dialog, where "Save as PDF" is a destination
+      const a = document.createElement('a'); a.href = u.replace('share.html#', 'share.html?print=1#'); a.target = '_blank'; a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
     }));
   }
 
   V.decide = (A, D) => {
     const c = ctx(A, D);
     const html = ui.head('Business decisions', 'What your Search Console data means for the business: what people want, how your key pages do, who is finding you and where demand goes untapped. Search Console data only.') +
-      `<section class="panel dc" id="dc-summary"><div class="panel-h"><h2>Weekly owner summary <button type="button" class="btn-link" data-dc-copy>Copy</button></h2><p>${weekLine(c.summary)} Built from your data by fixed rules, not AI-generated.</p></div>${summaryHtml(c.summary)}</section>` +
+      `<section class="panel dc" id="dc-summary"><div class="panel-h"><h2>Weekly owner summary <span class="dc-acts"><button type="button" class="btn-link" data-dc-copy>Copy</button> · <button type="button" class="btn-link" data-dc-share>Share link</button> · <button type="button" class="btn-link" data-dc-pdf>PDF</button></span></h2><p>${weekLine(c.summary)} Built from your data by fixed rules, not AI-generated.</p></div>${summaryHtml(c.summary)}</section>` +
       moneySection(A, D, c) + demandSection(c) + brandSection(c) + gapsSection(c);
     return { html, mount: () => {
       const v = document.getElementById('view'); if (!v) return;
-      bindCopy(v, c, D.site);
+      bindCopy(v, c, D);
       const msg = t => { const m = document.getElementById('dc-msg'); if (m) m.textContent = t; };
       const add = val => {
         const e = X.normEntry(val); if (!e) return;
@@ -142,5 +160,5 @@
     } };
   };
 
-  window.CW_DECIDEVIEW = { money, saveMoney, isMoneyFor, ctx, summaryCard, mount(A, D, root) { const v = root || document.getElementById('view'); if (v) bindCopy(v, ctx(A, D), D.site); } };
+  window.CW_DECIDEVIEW = { money, saveMoney, isMoneyFor, ctx, summaryCard, mount(A, D, root) { const v = root || document.getElementById('view'); if (v) bindCopy(v, ctx(A, D), D); } };
 })();

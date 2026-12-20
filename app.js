@@ -4,7 +4,7 @@
   const CFG = window.CW_CONFIG;
   const { V, destroyCharts, esc } = window.CW_VIEWS;
   const $ = id => document.getElementById(id);
-  const screens = ['start', 'picker', 'setup', 'app'];
+  const screens = ['start', 'picker', 'app'];
   function show(id) { screens.forEach(s => $(s).hidden = s !== id); window.scrollTo(0, 0); }
 
   let D = null, S = null, A = null;
@@ -173,6 +173,7 @@
   function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return null; } }
 
   // ── Google sign-in (Google Identity Services token flow) ──
+  const SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly';
   let token = null, tokenClient = null, tokenExpires = 0, RESUME = null;
   $('btn-connect').addEventListener('click', () => {
     startError('');
@@ -180,13 +181,15 @@
     if (!window.google || !google.accounts || !google.accounts.oauth2) { startError('Google sign-in did not load. Check your connection or ad blocker, then try again.'); return; }
     tokenClient = tokenClient || google.accounts.oauth2.initTokenClient({
       client_id: CFG.googleClientId,
-      scope: 'https://www.googleapis.com/auth/webmasters.readonly',
+      scope: SCOPE,
       callback: r => {
-        if (r.error) { startError('Sign-in was not completed: ' + r.error); return; }
+        if (r.error) { startError(r.error === 'access_denied' ? 'Google did not give Clickwise access. Connect again and allow access to Search Console, or try the sample data.' : 'Sign-in was not completed: ' + r.error); return; }
+        // Google lets people untick the Search Console box on its consent screen; without it every read fails
+        if (google.accounts.oauth2.hasGrantedAllScopes && !google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) { startError('Clickwise needs to read Search Console. Connect again and leave the Search Console box ticked on Google\'s screen.'); return; }
         token = r.access_token; tokenExpires = Date.now() + (+r.expires_in || 3600) * 1000; sess.set('tok', { t: token, exp: tokenExpires });
         if (RESUME) { const o = RESUME; RESUME = null; resumeApi(o); } else openPicker();
       },
-      error_callback: e => startError(e && e.type === 'popup_closed' ? 'The sign-in window was closed before finishing.' : 'Sign-in failed. Allow pop-ups for this site and try again.')
+      error_callback: e => startError(e && e.type === 'popup_closed' ? 'The Google window closed before sign-in finished. If Google showed “Access blocked”, this Google account is not on the Clickwise beta list yet: use the account you were invited with, or try the sample data.' : e && e.type === 'popup_failed_to_open' ? 'Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.' : 'Sign-in failed. Allow pop-ups for this site and try again.')
     });
     tokenClient.requestAccessToken({ prompt: token ? '' : 'consent' });
   });
@@ -289,7 +292,7 @@
     document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('on', +b.dataset.days === days));
   }
   $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setRange(+b.dataset.days); });
-  $('pick-back').addEventListener('click', () => show('start'));
+  $('pick-back').addEventListener('click', () => { LOAD++; progress(''); $('pick-go').disabled = false; show('start'); });
 
   let SITES = [];
   const siteLabel = u => u.replace(/^sc-domain:/, '') + (u.startsWith('sc-domain:') ? ' (domain)' : '');
@@ -302,9 +305,12 @@
       const sites = (d.siteEntry || []).filter(s => s.permissionLevel !== 'siteUnverifiedUser').sort((a, b) => a.siteUrl.localeCompare(b.siteUrl));
       if (!sites.length) throw new Error('This Google account has no verified Search Console properties. Sign in with the account that owns the property.');
       SITES = sites.map(s => s.siteUrl);
-      sel.innerHTML = SITES.map(u => `<option value="${esc(u)}">${esc(siteLabel(u))}</option>`).join('');
+      // the property used last time in this browser comes first, so a returning user only presses the button
+      const lastUsed = store.get('lastProperty'), pick = SITES.includes(lastUsed) ? lastUsed : SITES[0];
+      sel.innerHTML = SITES.map(u => `<option value="${esc(u)}"${u === pick ? ' selected' : ''}>${esc(siteLabel(u))}</option>`).join('');
       // end the preset ranges on the last day Search Console has final data for
-      await latestFinal(SITES[0]); setRange(PRESET);
+      await latestFinal(pick); setRange(PRESET);
+      $('pick-go').focus();
     } catch (err) { $('pick-error').textContent = err.message; $('pick-error').hidden = false; }
   }
 
@@ -321,9 +327,9 @@
     FILTER.page = sc.regex; FILTER.scope = sc.label;
     if (!site || !start || !end || start > end) { ui.error.textContent = 'Choose a property and a valid date range.'; ui.error.hidden = false; return; }
     ui.error.hidden = true; ui.go.disabled = true;
-    LAST = { ...o }; sess.set('src', 'api'); sess.set('last', LAST); sess.set('file', null);
+    LAST = { ...o }; sess.set('src', 'api'); sess.set('last', LAST); sess.set('file', null); store.set('lastProperty', site);
     const id = ++LOAD, t0 = Date.now();
-    const tick = setInterval(() => progress(`Fetching queries, pages and daily totals… ${Math.round((Date.now() - t0) / 1000)} s`), 1000);
+    const tick = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); progress(`Fetching queries, pages and daily totals from Search Console… ${s} s${s >= 15 ? '. Large sites can take up to a minute.' : ''}`); }, 1000);
     try {
       const days = Math.round((new Date(end) - new Date(start)) / 864e5) + 1;
       const pe = { v: addDays(start, -1) }, ps = { v: addDays(start, -days) };
@@ -337,7 +343,9 @@
         // countries feed Market gaps; a failure here must not stop the analysis
         pull(site, start, end, ['country'], 250, 'countries', 0, true).catch(() => [])
       ]);
-      if (!q.length && !p.length) throw new Error('Search Console has no data for this property in that range.');
+      // Back or New analysis was pressed while this was loading: drop the result
+      if (id !== LOAD) return;
+      if (!q.length && !p.length) throw new Error('Search Console has no data for this property in that range. A new property can take a few days to show data; try a longer date range or another property.');
       clearInterval(tick); progress('Analysing…');
       const more = { q: q.length === FIRST && CFG.maxRows > FIRST, p: p.length === FIRST && CFG.maxRows > FIRST };
       const data = {
@@ -352,7 +360,7 @@
       loaded(data);
       // Step 2, in the background: query-page pairs, the comparison period and any rows beyond 25,000.
       background(id, data, { site, start, end, ps: ps.v, pe: pe.v, compare, more, FIRST });
-    } catch (err) { ui.error.textContent = err.message; ui.error.hidden = false; progress(''); }
+    } catch (err) { if (id !== LOAD) return; ui.error.textContent = err.message; ui.error.hidden = false; progress(''); }
     finally { clearInterval(tick); ui.go.disabled = false; }
   }
   $('picker-form').addEventListener('submit', e => {
@@ -457,23 +465,20 @@
     if (D.source === 'demo') { D.prevStart = shift(D.start, -90); D.prevEnd = shift(D.start, -1); }
     const saved = store.get('site:' + D.site);
     if (saved && saved.brand) { S = saved; launch(); return; }
+    // First visit for this site: go straight to the dashboard with brand names guessed from the domain.
+    // The dashboard says which words count as brand and offers Looks right / Edit, until the user answers.
     const g = window.CW.brandGuess(D.siteUrl || D.site, D.Q);
-    $('brand-terms').value = g.terms.join(', ');
-    $('brand-suggest').innerHTML = g.suggestions.length ? '<span class="progress" style="align-self:center">Add:</span>' + g.suggestions.map(s => `<button type="button" data-add="${esc(s)}">${esc(s)}</button>`).join('') : '';
-    show('setup');
-    $('brand-terms').focus();
-  }
-  function shift(d, n) { return addDays(d, n); }
-  $('brand-suggest').addEventListener('click', e => {
-    const b = e.target.closest('[data-add]'); if (!b) return;
-    const t = $('brand-terms'); t.value = (t.value.trim() ? t.value.trim().replace(/,\s*$/, '') + ', ' : '') + b.dataset.add; b.remove();
-  });
-  $('setup-form').addEventListener('submit', e => {
-    e.preventDefault();
-    S = { brand: splitTerms($('brand-terms').value), exclude: CFG.defaultExcludes.slice() };
+    S = { brand: g.terms, exclude: CFG.defaultExcludes.slice(), brandGuessed: true, brandSuggest: g.suggestions.slice(0, 8) };
     store.set('site:' + D.site, S);
     launch();
-  });
+  }
+  function shift(d, n) { return addDays(d, n); }
+  // Used by the dashboard's brand note (revisit-view.js).
+  window.CW_ONBOARD = {
+    guessed: () => S && S.brandGuessed ? { terms: S.brand.slice(), suggest: (S.brandSuggest || []).filter(x => !S.brand.includes(x)) } : null,
+    confirm() { if (!S || !D) return; S = { ...S, brandGuessed: false }; store.set('site:' + D.site, S); },
+    edit() { $('btn-settings').click(); }
+  };
   const splitTerms = v => v.split(',').map(s => s.trim()).filter(Boolean);
 
   // The opportunity engine builds one ranked list (evidence, impact, confidence, effort) on top of the analysis.
@@ -620,7 +625,8 @@
     $('top-scope').title = canSwitch ? 'Analyse another folder or page' : 'Set by the Page filter in the export';
     counts();
     show('app');
-    if (!knownRoute(location.hash.slice(1))) history.replaceState(null, '', '#overview');
+    // a new analysis opens on the Dashboard, where Today's 5 actions sit near the top
+    if (!knownRoute(location.hash.slice(1))) history.replaceState(null, '', '#dashboard');
     route();
   }
   function fmtDate(s) { const d = new Date(s + 'T00:00:00'); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
@@ -722,7 +728,7 @@
   });
   $('settings').addEventListener('close', () => {
     if ($('settings').returnValue !== 'save') return;
-    S = { ...S, brand: splitTerms($('set-brand').value), exclude: splitTerms($('set-exclude').value), ignore: splitTerms($('set-ignore').value), keep: splitTerms($('set-keep').value) };
+    S = { ...S, brand: splitTerms($('set-brand').value), exclude: splitTerms($('set-exclude').value), ignore: splitTerms($('set-ignore').value), keep: splitTerms($('set-keep').value), brandGuessed: false };
     store.set('site:' + D.site, S);
     A = analyse(); counts(); route();
   });

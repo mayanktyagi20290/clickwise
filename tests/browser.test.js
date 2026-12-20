@@ -500,9 +500,9 @@ function writeComparisonExports(dir) {
     assert.equal(errors.filter(e => !/ERR_/.test(e)).length, 0, 'JS errors: ' + errors.join(' | '));
   });
 
-  await testAsync('navigation: Command Center is the default, every screen is reachable and highlights one sidebar item, refresh and history work', async () => {
+  await testAsync('navigation: the Dashboard is the default, every screen is reachable and highlights one sidebar item, refresh and history work', async () => {
     await page.goto(base + 'app.html?demo'); await toApp();
-    assert.equal(await page.evaluate(() => location.hash), '#overview', 'lands on #overview');
+    assert.equal(await page.evaluate(() => location.hash), '#dashboard', 'lands on #dashboard');
     const open = g => page.$eval(`.nav-grp[data-grp="${g}"] .nav-group`, b => b.getAttribute('aria-expanded'));
     for (const g of ['workspace', 'intelligence', 'execution', 'search-console']) assert.equal(await open(g), 'true', g + ' open on load');
     assert.ok((await page.$$('.nav a[data-view]')).length <= 12, 'sidebar is short');
@@ -888,7 +888,7 @@ function writeComparisonExports(dir) {
     await p3.goto(base + 'app.html'); await p3.click('#btn-connect');
     await p3.waitForFunction(() => document.querySelectorAll('#pick-site option').length === 2);
     await p3.selectOption('#pick-site', 'sc-domain:trailcraft.co');
-    await p3.fill('#pick-scope', 'https://elsewhere.com/gear'); await p3.click('#pick-go'); await p3.waitForTimeout(200);
+    await p3.click('#pick-more summary'); await p3.fill('#pick-scope', 'https://elsewhere.com/gear'); await p3.click('#pick-go'); await p3.waitForTimeout(200);
     assert.ok(/not on trailcraft\.co/.test(await p3.$eval('#pick-error', e => e.textContent)), 'other domain rejected');
     await p3.fill('#pick-scope', '/gear'); await p3.click('#pick-go');
     await p3.waitForSelector('#setup:not([hidden]), #app:not([hidden])', { timeout: 15000 });
@@ -934,9 +934,9 @@ function writeComparisonExports(dir) {
     await p3.click('#top-site-btn'); await p3.waitForSelector('#scope-dialog[open]');
     assert.equal(await p3.$$eval('#scope-site option', o => o.length), 2, 'all properties offered');
     await p3.selectOption('#scope-site', 'https://shop.example/'); await p3.click('#scope-go');
-    await p3.waitForSelector('#setup:not([hidden])', { timeout: 15000 });
-    await p3.click('#setup-form button[type=submit]'); await p3.waitForSelector('#app:not([hidden])');
-    assert.equal(await p3.$eval('#top-site', e => e.textContent), 'shop.example', 'new property shown');
+    // a new property goes straight to its dashboard, with brand names guessed and a note to check them
+    await p3.waitForFunction(() => document.getElementById('top-site').textContent === 'shop.example', null, { timeout: 15000 });
+    assert.ok(await p3.isVisible('#rv-brand'), 'brand note shown for the new property');
     assert.ok(!(await p3.$('#scope-dialog[open]')), 'dialog closed');
     await ctx3.close();
   });
@@ -975,7 +975,7 @@ function writeComparisonExports(dir) {
     await p4.addInitScript(() => { window.google = { accounts: { oauth2: { initTokenClient: c => ({ requestAccessToken: () => setTimeout(() => c.callback({ access_token: 'test', expires_in: 3600 }), 10) }), revoke: () => { } } } }; });
     await p4.goto(base + 'app.html'); await p4.click('#btn-connect');
     await p4.waitForFunction(() => document.querySelector('#pick-site').value.includes('big.test'));
-    await p4.uncheck('#pick-compare'); await p4.click('#pick-go');
+    await p4.click('#pick-more summary'); await p4.uncheck('#pick-compare'); await p4.click('#pick-go');
     await p4.waitForSelector('#setup:not([hidden]), #app:not([hidden])', { timeout: 30000 });
     if (await p4.isVisible('#setup')) await p4.click('#setup-form button[type=submit]');
     await p4.waitForSelector('#app:not([hidden])');

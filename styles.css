@@ -1523,3 +1523,8 @@ td[data-h="g"]{--rgb:34,197,94}td[data-h="r"]{--rgb:239,68,68}
 :root[data-theme="dark"] .top-ask:hover{background:rgba(245,158,11,.12)!important}
 .db-tile,.db-tint{min-height:92px}.db-tile .db-v{letter-spacing:-.01em}
 .db-s .spark polyline{stroke:var(--signal)}.db-s .spark polygon{fill:var(--signal);opacity:.14}
+/* property picker: optional settings folded away (app.html) */
+.pick-more{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.pick-more summary{cursor:pointer;font-size:13px;color:var(--ink-2);font-weight:500}
+.pick-more > :not(summary){margin-top:12px}
+.pick-hint{margin:-4px 0 0;font-size:12.5px;color:var(--muted)}
