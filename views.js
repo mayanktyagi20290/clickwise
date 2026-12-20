@@ -487,7 +487,7 @@
       <div class="note"><b>Reading the numbers.</b> Growth is counted once per search: when the same search appears under several types, the largest estimate is the one added up, and page-title estimates are never added because they overlap the searches on that page. Recovery assumes 30–80% of lost clicks return. Competing pages and early warnings carry no total. Confidence is a score from fixed rules (data volume, period, where expected CTR comes from, and known results-page effects); open a row to see every reason.</div>${methodNote(A)}`;
     return { html, mount: () => drawTable('t-opp') };
   };
-  const TYPE_VIEW = { quickwins: 'Almost page one', ctr: 'Titles to rewrite', ai: 'AI search visibility', decay: 'Losing ground', cannibal: 'Competing pages', 'content?tab=gaps': 'Content gaps', 'content?tab=links': 'Internal links' };
+  const TYPE_VIEW = { quickwins: 'Almost page one', ctr: 'Titles to rewrite', ai: 'AI search visibility', decay: 'Losing ground', cannibal: 'Cannibalisation', 'content?tab=gaps': 'Content gaps', 'content?tab=links': 'Internal links' };
 
   V.plan = (A) => ({ html: head('Action plan', 'Every recommendation, ranked by its conservative (low) estimate of clicks per month. Ranges overlap between actions, so do not add them up.') +
     `<section class="panel">${ledger(A.plan)}</section>${methodNote(A)}` });

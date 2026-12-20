@@ -236,6 +236,8 @@
 
     // ── pages competing for the same search ──
     const exact = A.cannibalMode === 'exact';
+    const CP = exact && window.CW_CANNIBAL ? window.CW_CANNIBAL.plan(A, A.data) : null;
+    const cfix = q => CP ? CP.cases.find(x => x.q === q) : null;
     A.cannibal.filter(c => c.sev !== 'low').forEach(c => add({
       type: 'cannibal', subject: { kind: 'query', label: c.q },
       measured: { clicks: c.clicks, impr: c.impr, ctr: c.ctr, pos: c.pos },
@@ -244,7 +246,7 @@
       evidence: exact ? c.pages.map(p => `${window.CW.pathOf(p.p)}: ${p.share.toFixed(0)}% of impressions at position ${p1(p.pos)}`) : c.variants.slice(0, 4).map(v => `“${v.q}” at position ${p1(v.pos)}`),
       impact: { kind: 'stake', lo: 0, hi: c.loss * 0.5, overlap: 'Overlaps the search\'s own estimate, so it is not added to any total' },
       confidence: conf([exact ? [10, 'Measured: Search Console reports which page ranks for this search'] : [-25, 'Estimated from similar wording: the export has no query-to-page data'], c.sev === 'high' ? [10, 'The second page takes a large share of impressions'] : null], exact ? null : [44, 'Capped at Low: which pages compete is guessed from wording']),
-      action: 'Choose the page that best matches the search. Merge the weaker page into it with a 301 redirect, or rewrite it for a different angle, and point internal links at the winner.',
+      action: cfix(c.q) ? `Keep ${cfix(c.q).keep.path}. ` + cfix(c.q).others.map(o => `${o.path}: ${o.action}`).join(' ') : 'Choose the page that best matches the search. Merge the weaker page into it with a 301 redirect, or rewrite it for a different angle, and point internal links at the winner.',
       effort: { level: 'Medium', why: 'Merge or rewrite, plus redirects' },
       warnings: exact ? [] : ['Estimated: connect Search Console to confirm which pages compete.']
     }));

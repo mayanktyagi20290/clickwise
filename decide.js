@@ -198,6 +198,9 @@
     // searches that kept rank and impressions but lost clicks (aio.js): a likely sign, said as one
     const ai = ctx.aio;
     if (ai && ai.ready && ai.rows.length) risks.push({ text: `About ${n0(ai.lost)} clicks a month likely going to Google's AI answers: ${ai.rows.length} search${ai.rows.length === 1 ? '' : 'es'} kept ${ai.rows.length === 1 ? 'its' : 'their'} rank and impressions but lost clicks, led by “${ai.rows[0].q}”.`, link: '#aio', w: 40 });
+    // searches split between two or more of the site's pages (cannibal.js)
+    const cn = ctx.cannibal;
+    if (cn && cn.exact && cn.n && cn.stake >= 10) { const c = cn.cases.find(x => !x.watchOnly); risks.push({ text: `${cn.n} search${cn.n === 1 ? ' is' : 'es are'} split between two or more of your pages, up to ${n0(cn.stake)} clicks a month at stake, led by “${c.q}” (keep ${c.keep.path}).`, link: '#cannibal', w: 30 }); }
     if (gp) gp.countries.slice(0, 2).forEach((g, i) => risks.push({ text: `${g.name} sees you often but clicks less: about ${n0(g.untapped)} clicks a month untapped if its click rate matched your average.`, link: '#decide?s=gaps', w: 10 - i }));
     if (gp && gp.devices[0]) { const g = gp.devices[0]; risks.push({ text: `${g.name} visitors click less: about ${n0(g.untapped)} clicks a month untapped if their click rate matched your average.`, link: '#decide?s=gaps', w: 8 }); }
     (ctx.actions || []).slice(0, 3).forEach(r => decisions.push({ text: `${r.money ? 'Money page. ' : ''}${r.label}${r.page ? ' on ' + r.page.path : ''}${r.query ? ` for “${r.query}”` : ''}: about ${n0(r.lo)}–${n0(r.hi)} more clicks a month.`, link: '#opp?id=' + encodeURIComponent(r.id) }));

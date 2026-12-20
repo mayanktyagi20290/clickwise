@@ -30,6 +30,8 @@
   function pathOf(url) {
     try { const u = new URL(url); return u.pathname || '/'; } catch (e) { return String(url).replace(/^https?:\/\/[^/]+/i, '') || '/'; }
   }
+  // page address without #anchor or ?parameters
+  function baseUrl(u) { return String(u || '').replace(/[?#].*$/, ''); }
   function words(q) { return q.trim().split(/\s+/).filter(Boolean).length; }
 
   // ── brand detection ──
@@ -282,12 +284,16 @@
     let cannibal = [], cannibalMode = 'none';
     if (D.QP && D.QP.length) {
       cannibalMode = 'exact';
+      // the same page with a #anchor or ?parameters counts once: rows are merged before comparing pages
       const byQ = new Map();
       D.QP.forEach(r => {
         if (isBrand(r.q) || isExcluded(r.p)) return;
-        if (!byQ.has(r.q)) byQ.set(r.q, []);
-        byQ.get(r.q).push(r);
+        if (!byQ.has(r.q)) byQ.set(r.q, new Map());
+        const m = byQ.get(r.q), u = baseUrl(r.p), o = m.get(u);
+        if (!o) m.set(u, { ...r, p: u });
+        else { const im = o.impr + r.impr; o.pos = im ? (o.pos * o.impr + r.pos * r.impr) / im : o.pos; o.clicks += r.clicks; o.impr = im; o.ctr = im ? o.clicks / im * 100 : 0; }
       });
+      byQ.forEach((m, q) => byQ.set(q, [...m.values()]));
       byQ.forEach((rows, q) => {
         const tot = sum(rows, 'impr');
         if (tot < imprFloor) return;
@@ -583,5 +589,5 @@
     return Math.round(n).toLocaleString('en-US');
   }
 
-  window.CW = { analyse, expCtr, agg, pct, fmtN, brandGuess, pathOf, INTENT_LABEL, change, RX, makeBrandTest, buildCurve, EST, DEFAULT_UTILITY };
+  window.CW = { analyse, expCtr, agg, pct, fmtN, brandGuess, pathOf, baseUrl, INTENT_LABEL, change, RX, makeBrandTest, buildCurve, EST, DEFAULT_UTILITY };
 })();
