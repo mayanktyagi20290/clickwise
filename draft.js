@@ -124,7 +124,8 @@
     const mk = list => `A clear guide to ${top}${list.length ? `, covering ${listText(list)}` : ''}.`;
     meta = mk(cover);
     while (meta.length > LIMITS.metaMax && cover.length) { cover = cover.slice(0, -1); meta = mk(cover); }
-    if (meta.length < LIMITS.metaMin) { const more = ' Read the answers in one place, then see what to do next.'; if ((meta + more).length <= LIMITS.metaMax) meta += more; }
+    for (let k = cover.length; meta.length < LIMITS.metaMin && k < Math.min(adds.length, 5); k++) { const m2 = mk(adds.slice(0, k + 1)); if (m2.length > LIMITS.metaMax) break; cover = adds.slice(0, k + 1); meta = m2; }
+    if (meta.length < LIMITS.metaMin) { const more = [' Read the answers in one place, then see what to do next.', ' All the answers in one place.'].find(x => (meta + x).length <= LIMITS.metaMax); if (more) meta += more; }
     meta = cut(meta, LIMITS.metaMax);
     const fq = qs.find(isQuestion);
     const question = first(fq ? fq.replace(/\?*$/, '?') : `What should you know about ${top}?`);
