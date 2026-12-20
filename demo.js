@@ -233,5 +233,67 @@
     return { brand, other };
   }
 
-  window.CW_DEMO = { build, pageDaily, sampleChanges, brandDaily };
+  // Longer history for the sample site (Content decay, Seasonal planner): rows for any date ranges up to 16 months
+  // back. Trek and gear topics follow Indian seasons (winter treks, monsoon treks, summer Himalaya, spring), a few
+  // pages slide over the last 14 weeks for different reasons, and one drops on a single day. The last 90 days stay
+  // close to the sample's own totals. Sample data only: the site is fictional.
+  const SEASON = {
+    winter: [3.0, 1.8, 1.0, 0.8, 0.7, 0.6, 0.6, 0.6, 0.7, 1.2, 1.8, 2.6],
+    monsoon: [0.5, 0.5, 0.5, 0.6, 0.9, 1.8, 3.0, 2.4, 1.3, 0.7, 0.5, 0.5],
+    summer: [0.5, 0.5, 0.6, 0.8, 1.2, 2.0, 2.8, 2.6, 1.4, 0.7, 0.5, 0.5],
+    spring: [0.7, 0.9, 1.6, 2.5, 2.6, 1.6, 0.8, 0.7, 0.8, 0.9, 0.8, 0.7]
+  };
+  const seasonOf = s => { s = String(s).replace(/-/g, ' ');
+    return /kedarkantha|brahmatal|winter|down jacket/.test(s) ? 'winter' : /rajmachi|kalsubai|monsoon|rain jacket/.test(s) ? 'monsoon' : /valley of flowers|hampta/.test(s) ? 'summer' : /triund|altitude/.test(s) ? 'spring' : null; };
+  // t runs from 0 to 1 over the last 98 days; before that a page is as it was
+  const DECAY = {
+    '/gear/hiking-boots': { kind: 'rank', k: 0.5 }, '/gear/trail-running-shoes': { kind: 'rank', k: 0.24 },
+    '/compare/water-filter-vs-purification-tablets': { kind: 'ctr', k: 0.45 }, '/guides/how-to-waterproof-boots': { kind: 'demand', k: 0.4 },
+    '/reviews/best-trail-running-shoes': { kind: 'lost', k: 0.6 }, '/blog/best-treks-in-india-2026': { kind: 'sudden', k: 0.5 },
+    '/trails/northeast/dzukou-valley': { kind: 'grow', k: 0.4 }
+  };
+  function history(D, dim, ranges, pageUrl) {
+    const end = D.end, t0 = Date.parse(shiftDay(end, -97) + 'T00:00:00Z');
+    const pathOf = u => u.replace(/^https?:\/\/[^/]+/, '') || '/';
+    const tOf = d => Math.max(0, Math.min(1, (Date.parse(d + 'T00:00:00Z') - t0) / (97 * 864e5)));
+    const prof = (path, d) => {
+      const x = DECAY[path], t = tOf(d); if (!x) return { c: 1, i: 1, dp: 0 };
+      if (x.kind === 'rank') return { c: 1 - x.k * t, i: 1 - 0.15 * t, dp: 3.2 * x.k / 0.5 * t };
+      if (x.kind === 'ctr') return { c: 1 - x.k * t, i: 1, dp: 0 };
+      if (x.kind === 'demand') return { c: 1 - x.k * t, i: 1 - x.k * t, dp: 0 };
+      if (x.kind === 'lost') return { c: 1 - x.k * t, i: 1 - x.k * t * 1.05, dp: 0.1 * t };
+      if (x.kind === 'sudden') return t >= 0.55 ? { c: x.k, i: 0.6, dp: 0.5 } : { c: 1, i: 1, dp: 0 };
+      return { c: 1 + x.k * t, i: 1 + x.k * t, dp: -t };
+    };
+    const sf = (key, d) => { const s = seasonOf(key); return s ? SEASON[s][+d.slice(5, 7) - 1] : 1; };
+    // items: pages, searches, or one page's searches
+    let items;
+    if (dim === 'page') items = (D.P || []).map(r => ({ id: r.p, page: r.p, key: r.p, clicks: r.clicks, impr: r.impr, pos: r.pos }));
+    else if (pageUrl) items = (D.QP || []).filter(r => r.p === pageUrl).map(r => ({ id: r.q, page: r.p, key: r.q + ' ' + r.p, clicks: r.clicks, impr: r.impr, pos: r.pos }));
+    else { const tp = new Map(); (D.QP || []).forEach(r => { const o = tp.get(r.q); if (!o || r.impr > o.impr) tp.set(r.q, r); }); items = (D.Q || []).map(r => ({ id: r.q, page: tp.has(r.q) ? tp.get(r.q).p : null, key: r.q, clicks: r.clicks, impr: r.impr, pos: r.pos })); }
+    const days90 = []; for (let i = 0; i < 90; i++) days90.push(shiftDay(end, -i));
+    // scale so the last 90 days add up to the sample's own totals
+    items.forEach(it => { it.path = it.page ? pathOf(it.page) : ''; it.s = seasonOf(it.key) ? it.key : it.path; it.norm = days90.reduce((a, d) => a + sf(it.s, d) * prof(it.path, d).c, 0) / 90 || 1; });
+    return ranges.map(rg => {
+      const rows = [];
+      items.forEach(it => {
+        const path = it.path, s = it.s, norm = it.norm;
+        let h = 7; const id = it.id + '|' + rg.s; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+        const R = rng(h);
+        let clicks = 0, impr = 0, posW = 0;
+        for (let d = rg.s; d <= rg.e && d <= end; d = shiftDay(d, 1)) {
+          const f = sf(s, d), p = prof(path, d), n = 0.85 + R() * 0.3;
+          const ci = it.clicks / 90 / norm * f * p.c * n, ii = it.impr / 90 / norm * f * p.i * (0.9 + R() * 0.2);
+          clicks += ci; impr += ii; posW += (it.pos + p.dp) * ii;
+        }
+        clicks = Math.round(clicks); impr = Math.round(impr);
+        if (impr < 1) return;
+        const row = { clicks, impr: Math.max(impr, clicks), pos: posW / Math.max(1e-9, impr), ctr: impr ? clicks / impr * 100 : 0 };
+        row[dim === 'page' ? 'p' : 'q'] = it.id; rows.push(row);
+      });
+      return { s: rg.s, e: rg.e, rows, trunc: false };
+    });
+  }
+
+  window.CW_DEMO = { build, pageDaily, sampleChanges, brandDaily, history };
 })();

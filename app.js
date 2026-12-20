@@ -568,6 +568,25 @@
     const d = await api(`sites/${encodeURIComponent(D.siteUrl)}/searchAnalytics/query`, { startDate: start, endDate: end, dimensions: ['date'], type: FILTER.type || 'web', rowLimit: 1000, dimensionFilterGroups: [{ groupType: 'and', filters }] });
     return (d.rows || []).map(r => mapRow(r, ['d'])).sort((a, b) => a.d.localeCompare(b.d));
   }
+  // one row per page or search for a date range (Content decay, Seasonal planner); trunc = it hit the row limit,
+  // so a page missing from it may still have had clicks
+  async function apiRows(dim, start, end, pageUrl) {
+    const filters = [], limit = 5000;
+    if (FILTER.device) filters.push({ dimension: 'device', operator: 'equals', expression: FILTER.device });
+    if (pageUrl) filters.push({ dimension: 'page', operator: 'equals', expression: pageUrl });
+    else if (FILTER.page) filters.push({ dimension: 'page', operator: 'includingRegex', expression: FILTER.page });
+    const body = { startDate: start, endDate: end, dimensions: [dim], type: FILTER.type || 'web', rowLimit: limit };
+    if (filters.length) body.dimensionFilterGroups = [{ groupType: 'and', filters }];
+    const d = await api(`sites/${encodeURIComponent(D.siteUrl)}/searchAnalytics/query`, body);
+    const rows = (d.rows || []).map(r => mapRow(r, [dim === 'page' ? 'p' : 'q']));
+    return { s: start, e: end, rows, trunc: rows.length >= limit };
+  }
+  // runs the ranges four at a time, so 16 months don't fire 16 requests at once
+  async function pool(list, fn, n) {
+    const out = new Array(list.length); let i = 0;
+    await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (i < list.length) { const k = i++; out[k] = await fn(list[k]); } }));
+    return out;
+  }
   function setSource() {
     const kind = D.source === 'api' ? 'api' : D.source === 'demo' ? 'demo' : 'file';
     const cached = (key, fn) => { if (!SRC_CACHE.has(key)) SRC_CACHE.set(key, fn().catch(e => { SRC_CACHE.delete(key); throw e; })); return SRC_CACHE.get(key); };
@@ -586,6 +605,9 @@
       // brand vs other searches by day (Brand health). Search Console leaves hidden searches out of both lists.
       brandDaily: kind === 'api' ? (rx, s, e) => cached(`${D.siteUrl}|${D.scope}|brand|${rx}|${s}|${e}`, () => Promise.all([apiQueryRx(rx, 'includingRegex', s, e), apiQueryRx(rx, 'excludingRegex', s, e)]).then(([brand, other]) => ({ brand, other })))
         : kind === 'demo' ? (rx, s, e) => Promise.resolve(window.CW_DEMO.brandDaily(D, A.isBrand)) : null,
+      // rows per page ('page') or search ('query') for each { s, e } range, optionally for one page's searches
+      history: kind === 'api' ? (dim, ranges, url) => pool(ranges, r => cached(`${D.siteUrl}|${D.scope}|h|${dim}|${url || ''}|${r.s}|${r.e}`, () => apiRows(dim, r.s, r.e, url)), 4)
+        : kind === 'demo' ? (dim, ranges, url) => Promise.resolve(window.CW_DEMO.history(D, dim, ranges, url)) : null,
       pageQueries: kind === 'api' ? (url, s, e) => cached(`${D.siteUrl}|q|${url}|${s}|${e}`, () => apiDaily(['query'], s, e, url)) : null,
       // Discover, Google News, last 24 hours and indexing (surfaces-view.js). Queries keep the analysed
       // folder or page; the device filter applies only where Search Console supports it.
