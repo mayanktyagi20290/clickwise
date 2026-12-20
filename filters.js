@@ -35,7 +35,7 @@
     growth: { label: 'Quick win (ranking or CTR)' },
     striking: { label: 'Almost page one', types: ['striking'] },
     ctr: { label: 'Low CTR (title to rewrite)', types: ['ctr-query', 'ctr-page'] },
-    answer: { label: 'Answer box or AI Overview?', types: ['answer-box'] },
+    answer: { label: 'Answer box or AI Overview?', types: ['answer-box', 'ai-shift'] },
     decline: { label: 'Losing clicks', types: ['decline-page', 'decline-query'] },
     cannibal: { label: 'Competing pages', types: ['cannibal'] },
     slipping: { label: 'Early warning', types: ['slipping-page'] },

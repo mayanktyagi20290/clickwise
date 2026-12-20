@@ -16,7 +16,7 @@
     effort: 'Implementation effort, inverted: Low 1, Medium 0.6, High 0.25'
   };
   const CATEGORY = {
-    striking: 'Rankings', 'ctr-query': 'CTR', 'ctr-page': 'CTR', 'answer-box': 'AI & SERP features',
+    striking: 'Rankings', 'ctr-query': 'CTR', 'ctr-page': 'CTR', 'answer-box': 'AI & SERP features', 'ai-shift': 'AI & SERP features',
     'decline-page': 'Declines', 'decline-query': 'Declines', 'slipping-page': 'Declines', cannibal: 'Competing pages',
     'content-gap': 'Content', 'internal-link': 'Internal links'
   };
@@ -24,6 +24,7 @@
   function speedOf(it) {
     switch (it.type) {
       case 'ctr-query': case 'ctr-page': return [0.9, 'Title and snippet changes show up once the page is recrawled, usually days to a few weeks'];
+      case 'ai-shift': return [0.5, 'Reworking the page for AI answers takes a recrawl, and the answer may keep part of the clicks'];
       case 'answer-box': return [0.6, 'Rewriting the page opening takes a recrawl and may not win the click back'];
       case 'striking': return it.measured.pos <= 10.5 ? [0.6, 'Moving up within page one usually takes a few weeks'] : [0.35, 'Climbing from page two usually takes one to three months'];
       case 'decline-page': case 'decline-query': return it.measured.clicks === 0 || /gone|no longer/.test(it.reason) ? [0.9, 'A technical fix restores visibility as soon as the page is recrawled'] : [0.5, 'A refresh usually takes a few weeks to be reflected'];
@@ -38,7 +39,7 @@
   // A decline that is probably not recoverable (lower demand, normal variation, unknown size) has no click
   // potential to rank on; it stays on the risk path instead.
   const mid = it => it.impact.kind === 'growth' || (it.impact.kind === 'recovery' && it.impact.recoverable !== false) ? ((it.impact.lo || 0) + (it.impact.hi || 0)) / 2 : 0;
-  const PRIMARY_ORDER = { 'decline-page': 0, striking: 1, 'ctr-query': 2, 'answer-box': 3, 'ctr-page': 4, cannibal: 5, 'decline-query': 6, 'slipping-page': 7, 'content-gap': 8, 'internal-link': 9 };
+  const PRIMARY_ORDER = { 'decline-page': 0, striking: 1, 'ctr-query': 2, 'answer-box': 3, 'ai-shift': 3.5, 'ctr-page': 4, cannibal: 5, 'decline-query': 6, 'slipping-page': 7, 'content-gap': 8, 'internal-link': 9 };
 
   // focus: { sections: ['/blog/'], terms: ['price'] } — the user's priority areas
   function relevanceOf(g, focus) {

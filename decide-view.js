@@ -26,7 +26,7 @@
     const isMoney = list.length ? X.matcher(list) : null;
     const P = G() ? G().prio(A, D) : null;
     const actions = T() && P ? T().pick(P, 5, isMoney) : [];
-    const c = { list, isMoney, P, actions, money: X.moneyRows(A, D, list), demand: X.demand(A, D), brand: X.brand(A, D), gaps: X.gaps(A, D) };
+    const c = { list, isMoney, P, actions, money: X.moneyRows(A, D, list), demand: X.demand(A, D), brand: X.brand(A, D), gaps: X.gaps(A, D), aio: window.CW_AIO ? window.CW_AIO.detect(A, D) : null };
     c.summary = X.summary(A, D, c);
     CACHE.set(A, { sig, c });
     return c;
