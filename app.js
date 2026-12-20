@@ -329,11 +329,13 @@
       const pe = { v: addDays(start, -1) }, ps = { v: addDays(start, -days) };
       // Step 1, in parallel: enough to show the dashboard (first 25,000 queries and pages, dates, devices).
       const FIRST = 25000;
-      const [q, p, c, dev] = await Promise.all([
+      const [q, p, c, dev, ctry] = await Promise.all([
         pull(site, start, end, ['query'], Math.min(FIRST, CFG.maxRows), 'queries', 0, true),
         pull(site, start, end, ['page'], Math.min(FIRST, CFG.maxRows), 'pages', 0, true),
         pull(site, start, end, ['date'], 1000, 'daily totals', 0, true),
-        pull(site, start, end, ['device'], 10, 'devices', 0, true)
+        pull(site, start, end, ['device'], 10, 'devices', 0, true),
+        // countries feed Market gaps; a failure here must not stop the analysis
+        pull(site, start, end, ['country'], 250, 'countries', 0, true).catch(() => [])
       ]);
       if (!q.length && !p.length) throw new Error('Search Console has no data for this property in that range.');
       clearInterval(tick); progress('Analysing…');
@@ -342,7 +344,7 @@
         site: site.replace(/^sc-domain:/, '').replace(/^https?:\/\//, '').replace(/\/$/, ''), siteUrl: site, source: 'api', start, end, days, filters: { ...FILTER }, scope: FILTER.scope || null,
         prevStart: compare ? ps.v : null, prevEnd: compare ? pe.v : null, finalThrough: LATEST_KNOWN ? LATEST : null,
         Q: q.map(r => mapRow(r, ['q'])), P: p.map(r => mapRow(r, ['p'])), C: c.map(r => mapRow(r, ['d'])).sort((a, b) => a.d.localeCompare(b.d)),
-        Dev: dev.map(r => mapRow(r, ['d'])), QP: null, prevQ: null, prevP: null, prevC: null,
+        Dev: dev.map(r => mapRow(r, ['d'])), Countries: ctry.map(r => mapRow(r, ['d'])), QP: null, prevQ: null, prevP: null, prevC: null,
         pending: { qp: true, prev: compare, more: more.q || more.p },
         // a list that reached this many rows may be missing smaller rows (used when comparing periods)
         rowCap: more.q || more.p ? FIRST : CFG.maxRows
@@ -554,6 +556,13 @@
     const d = await api(`sites/${encodeURIComponent(D.siteUrl)}/searchAnalytics/query`, body);
     return (d.rows || []).map(r => mapRow(r, dims[0] === 'query' ? ['q'] : ['d']));
   }
+  async function apiQueryRx(rx, op, start, end) {
+    const filters = [{ dimension: 'query', operator: op, expression: rx }];
+    if (FILTER.device) filters.push({ dimension: 'device', operator: 'equals', expression: FILTER.device });
+    if (FILTER.page) filters.push({ dimension: 'page', operator: 'includingRegex', expression: FILTER.page });
+    const d = await api(`sites/${encodeURIComponent(D.siteUrl)}/searchAnalytics/query`, { startDate: start, endDate: end, dimensions: ['date'], type: FILTER.type || 'web', rowLimit: 1000, dimensionFilterGroups: [{ groupType: 'and', filters }] });
+    return (d.rows || []).map(r => mapRow(r, ['d'])).sort((a, b) => a.d.localeCompare(b.d));
+  }
   function setSource() {
     const kind = D.source === 'api' ? 'api' : D.source === 'demo' ? 'demo' : 'file';
     const cached = (key, fn) => { if (!SRC_CACHE.has(key)) SRC_CACHE.set(key, fn().catch(e => { SRC_CACHE.delete(key); throw e; })); return SRC_CACHE.get(key); };
@@ -569,6 +578,9 @@
       pageDaily: (url, s, e) => kind === 'api' ? cached(`${D.siteUrl}|page|${url}|${s}|${e}`, () => apiDaily(['date'], s, e, url)) : kind === 'demo' ? Promise.resolve(inRange(window.CW_DEMO.pageDaily(D, url), s, e)) : Promise.reject(new Error('An export has only whole-site daily totals. Connect Search Console to measure one page.')),
       // one search on one page, by day (Today's actions impact check); Search Console only
       queryDaily: kind === 'api' ? (url, q, s, e) => cached(`${D.siteUrl}|pq|${url}|${q}|${s}|${e}`, () => apiDaily(['date'], s, e, url, q)) : null,
+      // brand vs other searches by day (Brand health). Search Console leaves hidden searches out of both lists.
+      brandDaily: kind === 'api' ? (rx, s, e) => cached(`${D.siteUrl}|${D.scope}|brand|${rx}|${s}|${e}`, () => Promise.all([apiQueryRx(rx, 'includingRegex', s, e), apiQueryRx(rx, 'excludingRegex', s, e)]).then(([brand, other]) => ({ brand, other })))
+        : kind === 'demo' ? (rx, s, e) => Promise.resolve(window.CW_DEMO.brandDaily(D, A.isBrand)) : null,
       pageQueries: kind === 'api' ? (url, s, e) => cached(`${D.siteUrl}|q|${url}|${s}|${e}`, () => apiDaily(['query'], s, e, url)) : null,
       // Discover, Google News, last 24 hours and indexing (surfaces-view.js). Queries keep the analysed
       // folder or page; the device filter applies only where Search Console supports it.

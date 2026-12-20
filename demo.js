@@ -151,8 +151,12 @@
       { d: 'TABLET', clicks: Math.round(totalClicks * 0.03), impr: Math.round(totalImpr * 0.03) }
     ].map(r => ({ ...r, ctr: r.clicks / r.impr * 100, pos: 0 }));
 
+    // countries: fixed shares, no random draws, so the rest of the sample stays the same
+    const Countries = [['ind', 0.86, 0.80, 9.8], ['usa', 0.04, 0.07, 18.5], ['gbr', 0.02, 0.03, 16.9], ['are', 0.025, 0.03, 11.2], ['sgp', 0.015, 0.02, 12.6], ['can', 0.01, 0.015, 17.4], ['npl', 0.02, 0.015, 10.4]]
+      .map(([d, c, i, pos]) => { const clicks = Math.round(totalClicks * c), impr = Math.round(totalImpr * i); return { d, clicks, impr, ctr: clicks / impr * 100, pos }; });
+
     const start = C[0].d, endD = C[C.length - 1].d;
-    return { site: 'trailcraft.co', siteUrl: 'sc-domain:trailcraft.co', source: 'demo', start, end: endD, days: 90, Q, P, C, Dev, QP, prevQ, prevP };
+    return { site: 'trailcraft.co', siteUrl: 'sc-domain:trailcraft.co', source: 'demo', start, end: endD, days: 90, Q, P, C, Dev, Countries, QP, prevQ, prevP };
   }
 
   // Sample changes on the fictional site, so the results ledger has something to show: one that clearly worked,
@@ -179,5 +183,17 @@
     return C.map(r => { const n = 0.75 + R() * 0.5, f = lift(r.d) * scale; const clicks = Math.max(0, Math.round(pg.clicks * r.clicks / tc * n * f)), impr = Math.max(clicks, Math.round(pg.impr * r.impr / ti * (0.9 + R() * 0.2) * (ch ? f : 1))); return { d: r.d, clicks, impr, ctr: impr ? clicks / impr * 100 : 0, pos: Math.max(1, pg.pos + (R() - 0.5) - (ch && r.d >= ch.date ? ch.lift * 3 : 0)) }; });
   }
 
-  window.CW_DEMO = { build, pageDaily, sampleChanges };
+  // brand vs other searches by day for the sample site: the period's brand share, drifting down a little over time
+  function brandDaily(D, isBrand) {
+    const Q = D.Q || [], tb = Q.filter(r => isBrand(r.q)), tc = Q.reduce((s, r) => s + r.clicks, 0) || 1;
+    const share = tb.reduce((s, r) => s + r.clicks, 0) / tc, ish = tb.reduce((s, r) => s + r.impr, 0) / (Q.reduce((s, r) => s + r.impr, 0) || 1);
+    const C = D.C || [], n = Math.max(1, C.length - 1);
+    const brand = [], other = [];
+    C.forEach((r, i) => { const k = share * (1.12 - 0.24 * i / n), ki = ish * (1.12 - 0.24 * i / n);
+      brand.push({ d: r.d, clicks: Math.round(r.clicks * k), impr: Math.round(r.impr * ki) });
+      other.push({ d: r.d, clicks: r.clicks - Math.round(r.clicks * k), impr: r.impr - Math.round(r.impr * ki) }); });
+    return { brand, other };
+  }
+
+  window.CW_DEMO = { build, pageDaily, sampleChanges, brandDaily };
 })();

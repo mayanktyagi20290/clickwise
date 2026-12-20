@@ -14,18 +14,19 @@
 
   // ── Today's 5 actions ──
   function card(A, D) {
-    const P = G() ? G().prio(A, D) : null, rows = T.pick(P);
+    const DV = window.CW_DECIDEVIEW, isMoney = DV ? DV.isMoneyFor(D.site) : null;
+    const P = G() ? G().prio(A, D) : null, rows = T.pick(P, T.N, isMoney);
     const body = rows.length ? rows.map((r, i) => `<div class="td-row">
         <span class="td-n">${i + 1}</span>
         <div class="td-main">
-          <div class="td-where">${r.page ? `<a href="${esc(r.page.url)}" target="_blank" rel="noopener" title="${esc(r.page.url)}">${esc(r.page.path)}</a>` : '<span class="flat">No single page</span>'}${r.query ? `<span class="td-qy" title="${esc(r.query)}">“${esc(r.query)}”</span>` : ''}</div>
+          <div class="td-where">${r.money ? '<span class="tag gain" title="One of your money pages">Money page</span>' : ''}${r.page ? `<a href="${esc(r.page.url)}" target="_blank" rel="noopener" title="${esc(r.page.url)}">${esc(r.page.path)}</a>` : '<span class="flat">No single page</span>'}${r.query ? `<span class="td-qy" title="${esc(r.query)}">“${esc(r.query)}”</span>` : ''}</div>
           <div class="td-fix"><a href="#opp?id=${encodeURIComponent(r.id)}"><b>${esc(r.label)}:</b></a> ${esc(r.fix)}</div>
         </div>
         <div class="td-gain"><b class="num">${range(r.lo, r.hi)}</b><small>clicks/month${r.kind === 'recovery' ? ' back' : ''}</small></div>
         <button type="button" class="btn-quiet td-done" data-td-done="${esc(r.id)}" title="Mark done today and start the 14-day before/after check">✓ Done</button>
       </div>`).join('')
       : `<p class="flat">${P ? 'Nothing open with clicks to gain right now. Done items move to the impact check below.' : 'Priorities are still loading.'}</p>`;
-    return `<section class="db-card td"><div class="db-h"><h2>Today's ${T.N} actions <small>· ranked by clicks you could add</small></h2><a href="#priorities">All priorities</a></div>${body}</section>`;
+    return `<section class="db-card td"><div class="db-h"><h2>Today's ${T.N} actions <small>· ${isMoney ? 'money pages first, then ' : ''}ranked by clicks you could add</small></h2><a href="${isMoney ? '#priorities' : '#decide?s=money'}">${isMoney ? 'All priorities' : 'Tag money pages'}</a></div>${body}</section>`;
   }
 
   // ── Done & impact ──

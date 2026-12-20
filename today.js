@@ -21,13 +21,16 @@
   const gainable = g => g.impact && (g.impact.kind === 'growth' || (g.impact.kind === 'recovery' && g.impact.recoverable !== false)) && (g.impact.hi || 0) > 0;
   const isOpen = g => !g.task || OPEN.includes(g.task.status);
 
-  // P: priorities from priority.js (already sorted by score). Returns up to five rows.
-  function pick(P, n) {
+  // P: priorities from priority.js (already sorted by score). Returns up to five rows. isMoney (optional, from
+  // decide.js matcher) puts actions on the owner's money pages first; score order is kept inside each group.
+  function pick(P, n, isMoney) {
     if (!P || !Array.isArray(P.items)) return [];
-    return P.items.filter(g => isOpen(g) && gainable(g)).slice(0, n || N).map(g => ({
+    const open = P.items.filter(g => isOpen(g) && gainable(g));
+    const D = window.CW_DECIDE, list = isMoney && D ? D.moneyFirst(open, isMoney) : open;
+    return list.slice(0, n || N).map(g => ({
       id: g.id, g, page: g.page ? { url: g.page.url, path: g.page.path } : null, query: queryOf(g),
       fix: g.action || '', label: g.typeLabel || '', lo: Math.round(g.impact.lo || 0), hi: Math.round(g.impact.hi || 0),
-      kind: g.impact.kind, priority: g.priority || null, score: g.score
+      kind: g.impact.kind, priority: g.priority || null, score: g.score, money: !!(isMoney && D && isMoney(D.pageOf(g)))
     }));
   }
 
