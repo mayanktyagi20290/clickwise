@@ -67,3 +67,14 @@
 .dc-verdict.gain{color:#16a34a;background:rgba(34,197,94,.12)}.dc-verdict.risk{color:#dc2626;background:rgba(239,68,68,.12)}.dc-verdict.watch{color:#b45309;background:rgba(245,158,11,.14)}
 .td-where .tag{font-size:11px}
 @media (max-width:800px){.dc-sum,.dc-two{grid-template-columns:1fr}}
+/* Since your last visit, brand note, summary actions (revisit-view.js, decide-view.js) */
+.rv-note{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--signal-soft);border:1px solid var(--line-soft);border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:13px;color:var(--ink-2)}
+.rv-note b{color:var(--ink)}
+.rv-acts{display:flex;gap:14px;flex-wrap:wrap}
+.rv-list{margin:0;padding-left:18px;font-size:13px;line-height:1.5}.rv-list li{margin:0 0 4px}
+.rv-alert{display:block;background:#FEF2F2;color:#991B1B;border:1px solid #FECACA;border-radius:10px;padding:9px 12px;margin:0 0 10px;font-size:13px;text-decoration:none}
+.rv-alert:hover{text-decoration:underline}
+:root[data-theme="dark"] .rv-alert{background:#450A0A;color:#FECACA;border-color:#7F1D1D}
+.rv-msg{margin:6px 0 0;font-size:12px;color:var(--muted)}.rv-msg:empty{display:none}
+.dc-acts{font-size:13px;font-weight:500;white-space:nowrap}
+@media (max-width:700px){.dc .db-h{flex-wrap:wrap;gap:6px}.dc-acts{white-space:normal}.rv .db-h{flex-wrap:wrap;gap:6px}}

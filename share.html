@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Weekly search summary — Clickwise</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F8FAFC;--surface:#fff;--ink:#0F172A;--ink-2:#334155;--muted:#64748B;--line:#E2E8F0;--signal:#4F46E5;--good:#16A34A;--bad:#DC2626}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:28px 20px 48px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--ink);text-decoration:none}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--signal)}
+.bar .sp{flex:1}
+.btn{font:600 13px Inter,system-ui,sans-serif;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none}
+.btn.pri{background:var(--signal);border-color:var(--signal);color:#fff}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+h1{font-size:22px;line-height:1.25;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 16px}
+.kpi{display:flex;gap:28px;flex-wrap:wrap;padding:12px 0 16px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.kpi b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.kpi small{color:var(--muted)}
+.up{color:var(--good)}.dn{color:var(--bad)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.col{border:1px solid var(--line);border-top:3px solid;border-radius:10px;padding:10px 12px}
+.col.win{border-top-color:#22c55e}.col.risk{border-top-color:#ef4444}.col.dec{border-top-color:#6366f1}
+.col h2{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 6px}
+.col ol{margin:0;padding-left:18px}.col li{margin:0 0 6px}
+.flat{color:var(--muted);margin:0}
+.foot{color:var(--muted);font-size:12px;margin-top:16px}
+.sample{display:inline-block;background:#FEF3C7;color:#92400E;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;margin-left:6px;vertical-align:middle}
+.empty{text-align:center;padding:48px 20px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}.card{padding:18px 16px}}
+@media print{body{background:#fff}.bar,.noprint{display:none!important}.wrap{padding:0;max-width:none}.card{border:0;padding:0}.col{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <a class="brand" href="./"><span class="dot" aria-hidden="true"></span>Clickwise</a>
+    <span class="sp"></span>
+    <button type="button" class="btn pri" id="pdf" hidden>Save as PDF</button>
+    <a class="btn" href="app.html">Try Clickwise on your site</a>
+  </div>
+  <main id="out" class="card"></main>
+  <p class="foot noprint">This summary is stored inside the link itself, not on a server. Anyone with the link can read it.</p>
+</div>
+<script src="sharelink.js?v=1"></script>
+<script>
+(function () {
+  'use strict';
+  var out = document.getElementById('out'), P = window.CW_SHARE.read(location.hash);
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function fmtD(s) { return s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
+  function fmtN(n) { return Math.round(n).toLocaleString('en-US'); }
+  if (!P) {
+    var e = el('div', 'empty');
+    e.appendChild(el('h1', null, 'This summary link is incomplete'));
+    e.appendChild(el('p', 'sub', 'Part of the link may have been cut off when it was copied. Ask the sender to copy it again from Clickwise.'));
+    out.appendChild(e); return;
+  }
+  document.title = 'Weekly search summary for ' + P.site + ' — Clickwise';
+  var h = el('h1', null, 'Weekly search summary for ' + P.site);
+  if (P.sample) h.appendChild(el('span', 'sample', 'Sample data'));
+  out.appendChild(h);
+  var period = P.week ? 'Last 7 days with data: ' + fmtD(P.week.start) + ' – ' + fmtD(P.week.end) + '.' : '';
+  if (P.start && P.end) period += (period ? ' ' : '') + 'Searches and topics compare ' + fmtD(P.start) + ' – ' + fmtD(P.end) + ' with the period before.';
+  out.appendChild(el('p', 'sub', period || 'From Google Search Console data.'));
+  if (P.week && P.week.clicks != null) {
+    var k = el('div', 'kpi'), a = el('div'), b = el('div');
+    a.appendChild(el('b', null, fmtN(P.week.clicks))); a.appendChild(el('small', null, 'search clicks, last 7 days'));
+    k.appendChild(a);
+    if (P.week.change != null) {
+      var c = Math.round(P.week.change);
+      b.appendChild(el('b', c > 0 ? 'up' : c < 0 ? 'dn' : '', (c > 0 ? '+' : '') + c + '%'));
+      b.appendChild(el('small', null, 'on the week before' + (P.week.prevClicks != null ? ' (' + fmtN(P.week.prevClicks) + ')' : '')));
+      k.appendChild(b);
+    }
+    out.appendChild(k);
+  }
+  var cols = el('div', 'cols');
+  [['3 wins', 'win', P.wins, 'No clear wins in this data yet.'], ['3 risks', 'risk', P.risks, 'Nothing is falling clearly.'], ['3 decisions', 'dec', P.decisions, 'No open actions with clicks to gain.']].forEach(function (s) {
+    var col = el('section', 'col ' + s[1]); col.appendChild(el('h2', null, s[0]));
+    if (s[2].length) { var ol = el('ol'); s[2].forEach(function (t) { ol.appendChild(el('li', null, t)); }); col.appendChild(ol); }
+    else col.appendChild(el('p', 'flat', s[3]));
+    cols.appendChild(col);
+  });
+  out.appendChild(cols);
+  out.appendChild(el('p', 'foot', 'Built by Clickwise from Google Search Console data by fixed rules, not AI-generated' + (P.made ? ', on ' + fmtD(P.made) : '') + '.'));
+  var pdf = document.getElementById('pdf'); pdf.hidden = false;
+  pdf.addEventListener('click', function () { window.print(); });
+  if (/[?&]print\b/.test(location.search)) setTimeout(function () { window.print(); }, 400);
+})();
+</script>
+</body>
+</html>
