@@ -90,6 +90,7 @@
     striking: g => `Move “${g.subject.label}” into the top 3`,
     'ctr-query': g => `Rewrite title & meta for “${g.subject.label}”`,
     'ctr-page': g => `Rewrite title & meta for ${g.subject.label}`,
+    'ai-shift': g => `Win back clicks lost to AI answers for “${g.subject.label}”`,
     'answer-box': g => `Win back clicks from the answer box for “${g.subject.label}”`,
     'decline-page': g => `Recover lost visibility for ${g.subject.label}`,
     'decline-query': g => `Recover clicks for “${g.subject.label}”`,

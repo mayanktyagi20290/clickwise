@@ -195,9 +195,13 @@
       const t = `Clicks from people who did not search your name: ${n0(br.nonBrand)}, ${p0(br.change.nonBrand)} on the previous period.`;
       if (br.change.nonBrand >= 5) wins.push({ text: t, link: '#decide?s=brand', w: 20 }); else if (br.change.nonBrand <= -5) risks.push({ text: t, link: '#decide?s=brand', w: 35 });
     }
+    // searches that kept rank and impressions but lost clicks (aio.js): a likely sign, said as one
+    const ai = ctx.aio;
+    if (ai && ai.ready && ai.rows.length) risks.push({ text: `About ${n0(ai.lost)} clicks a month likely going to Google's AI answers: ${ai.rows.length} search${ai.rows.length === 1 ? '' : 'es'} kept ${ai.rows.length === 1 ? 'its' : 'their'} rank and impressions but lost clicks, led by “${ai.rows[0].q}”.`, link: '#aio', w: 40 });
     if (gp) gp.countries.slice(0, 2).forEach((g, i) => risks.push({ text: `${g.name} sees you often but clicks less: about ${n0(g.untapped)} clicks a month untapped if its click rate matched your average.`, link: '#decide?s=gaps', w: 10 - i }));
     if (gp && gp.devices[0]) { const g = gp.devices[0]; risks.push({ text: `${g.name} visitors click less: about ${n0(g.untapped)} clicks a month untapped if their click rate matched your average.`, link: '#decide?s=gaps', w: 8 }); }
     (ctx.actions || []).slice(0, 3).forEach(r => decisions.push({ text: `${r.money ? 'Money page. ' : ''}${r.label}${r.page ? ' on ' + r.page.path : ''}${r.query ? ` for “${r.query}”` : ''}: about ${n0(r.lo)}–${n0(r.hi)} more clicks a month.`, link: '#opp?id=' + encodeURIComponent(r.id) }));
+    if (ai && ai.ready && ai.pages[0] && decisions.length < 3 && !decisions.some(d => ai.pages[0].q.some(q => d.text.includes(`“${q}”`)))) decisions.push({ text: `Rework ${ai.pages[0].page.path} for AI answers (answer-first summary, FAQ): about ${n0(ai.pages[0].lost)} clicks a month likely lost.`, link: '#aio' });
     if (dm && dm.ready && dm.rising[0] && decisions.length < 3) decisions.push({ text: `Create or expand a page for “${dm.rising[0].topic}”, since searches for it are growing.`, link: '#decide?s=demand' });
     if (gp) gp.queries.forEach(q => { if (decisions.length < 3) decisions.push({ text: `Rewrite the title for “${q.q}”: it ranks ${q.pos.toFixed(1)} but few people click. About ${n0(q.lo)}–${n0(q.hi)} more clicks a month.`, link: '#ctr' }); });
     const top = l => l.sort((a, b) => (b.w || 0) - (a.w || 0)).slice(0, 3).map(({ text, link }) => ({ text, link }));

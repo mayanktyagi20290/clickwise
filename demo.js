@@ -128,6 +128,14 @@
       const impr = Math.round(r.impr * between(0.85, 1.1));
       return { q: r.q, clicks, impr, ctr: impr ? clicks / impr * 100 : 0, pos: Math.max(1, r.pos + (d ? -between(2, 5) : between(0, 1.5))) };
     });
+    // AI Overview pattern: a few informational searches kept their rank and impressions but lost most of their
+    // clicks. Fixed values, no random draws, so the rest of the sample stays the same.
+    const AIO = ['how to read a topographic map', 'leave no trace principles', 'how to pack a backpack', 'how to reach valley of flowers', 'valley of flowers distance', 'best time for triund trek'];
+    prevQ.forEach(r => {
+      if (!AIO.includes(r.q)) return;
+      const c = Q.find(x => x.q === r.q); if (!c) return;
+      r.impr = Math.round(c.impr * 0.92); r.clicks = Math.round(c.clicks * 2.6); r.pos = c.pos + 0.2; r.ctr = r.clicks / r.impr * 100;
+    });
 
     // daily series (90 days), totals ~= sum of pages + anonymised share
     const totalClicks = P.reduce((s, r) => s + r.clicks, 0) * 1.12;

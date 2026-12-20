@@ -10,6 +10,7 @@
     striking: g => `“${g.subject.label}” already ranks at position ${p1(g.measured.pos)}. Most clicks go to the top three results, so a small climb moves clicks more than anything else on this list for the same effort.`,
     'ctr-query': g => `The site ranks well for “${g.subject.label}” but searchers rarely choose it: ${p1(g.measured.ctr)}% CTR where this site normally earns more. The ranking is already won; the listing is losing the click.`,
     'ctr-page': g => `${g.subject.label} is seen often but clicked less than pages at the same position usually are. Its title and description are the first thing to fix.`,
+    'ai-shift': g => `“${g.subject.label}” kept its rank and its impressions but lost clicks against the previous period. That is a likely sign that Google's AI answer or another results-page feature now answers it first. Search Console does not report AI Overviews, so this is inferred.`,
     'answer-box': g => `A top-5 ranking for “${g.subject.label}” earns very few clicks. Something on the results page, possibly an AI Overview or answer box, may be answering the question before anyone clicks.`,
     'decline-page': g => g.impact.recoverable === false ? `${g.subject.label} is getting fewer clicks than before, but ${lower(g.impact.recoverWhy)}. Check it, but do not expect SEO work to bring the clicks back.` : `${g.subject.label} lost clicks against the previous period, and the cause is one a page change can address. Clicks lost to a fixable problem are usually the fastest to win back.`,
     'decline-query': g => `“${g.subject.label}” brings fewer clicks than in the previous period. Finding out what changed protects the page that ranks for it.`,
@@ -37,6 +38,10 @@
         `Rewrite the title of ${page} around ${q || topQ}: what the page offers, plus a concrete benefit or number, under about 60 characters.`,
         'Rewrite the meta description to match the search and give a reason to click.',
         'Leave the content and URL as they are, so the result shows the effect of the title alone.', track];
+      case 'ai-shift': return [
+        `Search ${q} on Google and check whether an AI Overview or other answer shows above ${page}.`,
+        g.action,
+        'Keep the title and URL as they are, so the result shows the effect of the page change.', track];
       case 'answer-box': return [
         `Search ${q} on Google and note whether an AI Overview, featured snippet or other answer shows.`,
         `Open ${page} with a 40–60 word direct answer to ${q}.`,

@@ -11,6 +11,7 @@
     'ctr-query': { label: 'Low CTR search', view: 'ctr' },
     'ctr-page': { label: 'Title to rewrite', view: 'ctr' },
     'answer-box': { label: 'Answer box or AI Overview?', view: 'ai' },
+    'ai-shift': { label: 'Clicks lost to AI answers?', view: 'aio' },
     'decline-page': { label: 'Page losing clicks', view: 'decay' },
     'decline-query': { label: 'Search losing clicks', view: 'decay' },
     'slipping-page': { label: 'Early warning', view: 'decay' },
@@ -139,6 +140,20 @@
       action: `Search “${r.q}” on Google. If an AI Overview or answer box shows, open ${landing.has(r.q) ? landing.get(r.q).path : 'the ranking page'} with a 40–60 word direct answer, add FAQ structure, and give a reason to click for depth.`,
       effort: { level: 'Medium', why: 'Rewrite the opening of the page' },
       warnings: ['Low end is zero: an answer shown on the results page may keep taking the click whatever you change.'].concat(r.capped ? ['This estimate was unusually large and was capped at 10% of its list total.'] : [])
+    }));
+
+    // ── searches that kept their rank and impressions but lost clicks (aio.js): a likely AI Overview effect ──
+    const AIO = window.CW_AIO ? window.CW_AIO.detect(A, D) : null;
+    if (AIO && AIO.ready) AIO.rows.forEach(r => add({
+      type: 'ai-shift', subject: { kind: 'query', label: r.q },
+      measured: { clicks: r.clicks, impr: r.impr, ctr: r.ctr, pos: r.pos }, previous: { clicks: r.pClicks, impr: r.pImpr, ctr: r.pCtr, pos: r.pPos },
+      reason: `Impressions held (${fmtN(r.pImpr)} → ${fmtN(r.impr)}) and position held (${p1(r.pPos)} → ${p1(r.pos)}), but CTR fell from ${p1(r.pCtr)}% to ${p1(r.ctr)}%.`,
+      evidence: [`About ${fmtN(r.lost)} clicks a month fewer at the same rank`, 'Likely sign of an AI Overview or other answer on the results page. Search Console does not report AI Overviews, so the cause is inferred'].concat(landEv(r.q)),
+      impact: { kind: 'recovery', lo: r.lost * 0.2, hi: r.lost * 0.6, recoverable: true, basis: 'Assumes 20–60% of the lost clicks come back after the page is reworked for AI answers', overlap: 'Overlaps page and search declines, so it is not added to the totals' },
+      confidence: conf([vol(r.pImpr, r.pPos, 'search'), r.strength === 'strong' ? [10, 'CTR fell by half or more while impressions and rank held'] : [0, 'CTR fell by 30% or more while impressions and rank held'], [-15, 'Cause not observed: check the live results page']], [69, 'Capped at Medium: the cause is inferred from CTR, not observed']),
+      action: r.fix,
+      effort: { level: 'Medium', why: 'Rework the page opening and add FAQ' },
+      warnings: ['A CTR drop at a steady rank can also come from new ads, another site\'s rich result, a title change or a seasonal change in what people want. Look at the live results page first.']
     }));
 
     // Count each search once in the growth total: its largest estimate wins (the same rule as the
