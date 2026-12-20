@@ -103,7 +103,7 @@ function writeComparisonExports(dir) {
 
   await testAsync('sample data: every screen and workflow renders without errors', async () => {
     await page.goto(base + 'app.html?demo'); await toApp();
-    const views = ['overview', 'opps', 'opps-all', 'priorities', 'plan', 'quickwins', 'ctr', 'cannibal', 'decay', 'tasks', 'fixes', 'stats', 'queries', 'pages', 'sections', 'ask', 'ai', 'genai', 'intent', 'blog', 'content', 'workflows', 'filters', 'live', 'discover', 'news', 'indexing'];
+    const views = ['overview', 'opps', 'opps-all', 'priorities', 'plan', 'quickwins', 'ctr', 'cannibal', 'decay', 'content-decay', 'seasonal', 'tasks', 'fixes', 'stats', 'queries', 'pages', 'sections', 'ask', 'ai', 'genai', 'intent', 'blog', 'content', 'workflows', 'filters', 'live', 'discover', 'news', 'indexing'];
     for (const v of views) { await go('#' + v); assert.ok(await text('#view h1'), 'heading on ' + v); }
     const wfs = await page.evaluate(() => window.CW_WORKFLOWS.TEMPLATES.map(t => t.id));
     for (const w of wfs) { await go('#wf=' + w); assert.ok(await text('#view h1'), 'workflow ' + w); }
@@ -506,7 +506,7 @@ function writeComparisonExports(dir) {
     const open = g => page.$eval(`.nav-grp[data-grp="${g}"] .nav-group`, b => b.getAttribute('aria-expanded'));
     for (const g of ['workspace', 'intelligence', 'execution', 'search-console']) assert.equal(await open(g), 'true', g + ' open on load');
     assert.ok((await page.$$('.nav a[data-view]')).length <= 12, 'sidebar is short');
-    for (const v of ['overview', 'opps', 'opps-all', 'priorities', 'plan', 'quickwins', 'ctr', 'cannibal', 'decay', 'tasks', 'fixes', 'stats', 'queries', 'pages', 'sections', 'ask', 'ai', 'genai', 'intent', 'blog', 'content', 'workflows', 'filters', 'live', 'discover', 'news', 'indexing']) { await go('#' + v); assert.equal(await page.locator('.nav a.on').count(), 1, v + ' highlights exactly one sidebar item'); assert.ok(await text('#view h1'), v + ' has a heading'); }
+    for (const v of ['overview', 'opps', 'opps-all', 'priorities', 'plan', 'quickwins', 'ctr', 'cannibal', 'decay', 'content-decay', 'seasonal', 'tasks', 'fixes', 'stats', 'queries', 'pages', 'sections', 'ask', 'ai', 'genai', 'intent', 'blog', 'content', 'workflows', 'filters', 'live', 'discover', 'news', 'indexing']) { await go('#' + v); assert.equal(await page.locator('.nav a.on').count(), 1, v + ' highlights exactly one sidebar item'); assert.ok(await text('#view h1'), v + ' has a heading'); }
     await go('#decay'); assert.ok(await page.isVisible('.tabs a.on'), 'tab bar shows the current view');
     await go('#ai'); assert.equal(await text('.nav a.on span'), 'AI Analyst', 'AI modules live under one AI Analyst item');
     await go('#overview'); await go('#opps'); await go('#tasks');
