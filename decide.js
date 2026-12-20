@@ -178,18 +178,28 @@
       if (m.change.clicks >= 10) wins.push({ text: t, link: '#decide?s=money', w: 50 + m.change.clicks }); else if (m.change.clicks <= -10) risks.push({ text: t, link: '#decide?s=money', w: 50 - m.change.clicks });
     });
     if (dm && dm.ready) {
-      const r = dm.rising[0]; if (r) wins.push({ text: `Growing demand for “${r.topic}” and related searches: ${n0(r.impr)} impressions, ${r.change == null ? 'new this period' : p0(r.change) + ' on the previous period'}.`, link: '#decide?s=demand', w: 30 });
-      const f = dm.falling[0]; if (f) risks.push({ text: `Less demand for “${f.topic}” and related searches: impressions ${p0(f.change)} on the previous period.`, link: '#decide?s=demand', w: 25 });
+      dm.rising.slice(0, 3).forEach((r, i) => wins.push({ text: `Growing demand for “${r.topic}” and related searches: ${n0(r.impr)} impressions, ${r.change == null ? 'new this period' : p0(r.change) + ' on the previous period'}.`, link: '#decide?s=demand', w: 30 - i }));
+      const named = new Set(dm.rising.slice(0, 3).map(r => r.topic));
+      (dm.questions || []).filter(r => !named.has(r.q)).slice(0, 2).forEach((r, i) => wins.push({ text: `More people ask “${r.q}”: ${n0(r.impr)} impressions, up from ${n0(r.pImpr)}.`, link: '#decide?s=demand', w: 15 - i }));
+      dm.falling.slice(0, 3).forEach((f, i) => risks.push({ text: `Less demand for “${f.topic}” and related searches: impressions ${p0(f.change)} on the previous period.`, link: '#decide?s=demand', w: 25 - i }));
     }
+    // pages with clearly more or fewer clicks than in the previous period (scaled to the same number of days)
+    if (D.prevP && D.prevP.length) {
+      const f = prevScale(A, D), pm = new Map(D.prevP.map(r => [r.p, r]));
+      const up = (A.P || []).map(r => { const pv = pm.get(r.p); return pv ? { path: r.path || CW.pathOf(r.p), clicks: r.clicks, prev: pv.clicks * f } : null; })
+        .filter(x => x && x.prev >= 20 && x.clicks >= x.prev * 1.2).sort((a, b) => (b.clicks - b.prev) - (a.clicks - a.prev));
+      up.slice(0, 2).forEach((x, i) => wins.push({ text: `Page ${x.path} got ${n0(x.clicks)} clicks, ${p0(pc(x.clicks, x.prev))} on the previous period.`, link: '#pages', w: 12 - i }));
+    }
+    ((A.decay && A.decay.pages) || []).slice(0, 2).forEach((x, i) => { if (x.cur && x.prev && x.prev.clicks > x.cur.clicks) risks.push({ text: `Page ${x.path || CW.pathOf(x.p)} got ${n0(x.cur.clicks)} clicks, down from ${n0(x.prev.clicks)} in the previous period.`, link: '#decay', w: 20 - i }); });
     if (br && br.change && br.change.nonBrand != null) {
       const t = `Clicks from people who did not search your name: ${n0(br.nonBrand)}, ${p0(br.change.nonBrand)} on the previous period.`;
       if (br.change.nonBrand >= 5) wins.push({ text: t, link: '#decide?s=brand', w: 20 }); else if (br.change.nonBrand <= -5) risks.push({ text: t, link: '#decide?s=brand', w: 35 });
     }
-    if (gp && gp.countries[0]) { const g = gp.countries[0]; risks.push({ text: `${g.name} sees you often but clicks less: about ${n0(g.untapped)} clicks a month untapped if its click rate matched your average.`, link: '#decide?s=gaps', w: 10 }); }
-    else if (gp && gp.devices[0]) { const g = gp.devices[0]; risks.push({ text: `${g.name} visitors click less: about ${n0(g.untapped)} clicks a month untapped if their click rate matched your average.`, link: '#decide?s=gaps', w: 10 }); }
-    (ctx.actions || []).slice(0, 2).forEach(r => decisions.push({ text: `${r.money ? 'Money page. ' : ''}${r.label}${r.page ? ' on ' + r.page.path : ''}${r.query ? ` for “${r.query}”` : ''}: about ${n0(r.lo)}–${n0(r.hi)} more clicks a month.`, link: '#opp?id=' + encodeURIComponent(r.id) }));
+    if (gp) gp.countries.slice(0, 2).forEach((g, i) => risks.push({ text: `${g.name} sees you often but clicks less: about ${n0(g.untapped)} clicks a month untapped if its click rate matched your average.`, link: '#decide?s=gaps', w: 10 - i }));
+    if (gp && gp.devices[0]) { const g = gp.devices[0]; risks.push({ text: `${g.name} visitors click less: about ${n0(g.untapped)} clicks a month untapped if their click rate matched your average.`, link: '#decide?s=gaps', w: 8 }); }
+    (ctx.actions || []).slice(0, 3).forEach(r => decisions.push({ text: `${r.money ? 'Money page. ' : ''}${r.label}${r.page ? ' on ' + r.page.path : ''}${r.query ? ` for “${r.query}”` : ''}: about ${n0(r.lo)}–${n0(r.hi)} more clicks a month.`, link: '#opp?id=' + encodeURIComponent(r.id) }));
     if (dm && dm.ready && dm.rising[0] && decisions.length < 3) decisions.push({ text: `Create or expand a page for “${dm.rising[0].topic}”, since searches for it are growing.`, link: '#decide?s=demand' });
-    if (gp && gp.queries[0] && decisions.length < 3) { const q = gp.queries[0]; decisions.push({ text: `Rewrite the title for “${q.q}”: it ranks ${q.pos.toFixed(1)} but few people click. About ${n0(q.lo)}–${n0(q.hi)} more clicks a month.`, link: '#ctr' }); }
+    if (gp) gp.queries.forEach(q => { if (decisions.length < 3) decisions.push({ text: `Rewrite the title for “${q.q}”: it ranks ${q.pos.toFixed(1)} but few people click. About ${n0(q.lo)}–${n0(q.hi)} more clicks a month.`, link: '#ctr' }); });
     const top = l => l.sort((a, b) => (b.w || 0) - (a.w || 0)).slice(0, 3).map(({ text, link }) => ({ text, link }));
     return { week: wk, wins: top(wins), risks: top(risks), decisions: decisions.slice(0, 3) };
   }

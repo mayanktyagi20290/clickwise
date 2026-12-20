@@ -78,4 +78,12 @@ test('share link: a cut, changed or hostile link opens nothing unsafe', () => {
   let threw = false; try { SH.encode({ v: 2, site: 'a' }); } catch (e) { threw = true; } assert.ok(threw, 'unknown version refused');
 });
 
+test('owner summary fills 3 wins, 3 risks and 3 decisions when the sample data has them', () => {
+  const D = CW_DEMO(); D.prevStart = '2026-06-21'; D.prevEnd = '2026-09-18';
+  const A = CW.analyse(D, { brand: ['trailcraft'] });
+  const S = X.summary(A, D, { demand: X.demand(A, D), brand: X.brand(A, D), gaps: X.gaps(A, D) });
+  assert.equal(S.wins.length, 3, 'wins'); assert.equal(S.risks.length, 3, 'risks'); assert.equal(S.decisions.length, 3, 'decisions');
+  assert.ok(new Set(S.wins.concat(S.risks, S.decisions).map(x => x.text)).size === 9, 'no line repeated');
+});
+
 report('revisit');
