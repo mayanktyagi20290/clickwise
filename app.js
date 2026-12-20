@@ -543,11 +543,12 @@
   // Search Console: fetched for exactly one page (or the analysed scope) and date range. Sample data: built
   // from the sample pages. Uploads: only the site's daily totals exist, so pages cannot be measured.
   const SRC_CACHE = new Map();
-  async function apiDaily(dims, start, end, pageUrl) {
+  async function apiDaily(dims, start, end, pageUrl, query) {
     const filters = [];
     if (FILTER.device) filters.push({ dimension: 'device', operator: 'equals', expression: FILTER.device });
     if (pageUrl) filters.push({ dimension: 'page', operator: 'equals', expression: pageUrl });
     else if (FILTER.page) filters.push({ dimension: 'page', operator: 'includingRegex', expression: FILTER.page });
+    if (query) filters.push({ dimension: 'query', operator: 'equals', expression: query });
     const body = { startDate: start, endDate: end, dimensions: dims, type: FILTER.type || 'web', rowLimit: dims[0] === 'query' ? 500 : 1000 };
     if (filters.length) body.dimensionFilterGroups = [{ groupType: 'and', filters }];
     const d = await api(`sites/${encodeURIComponent(D.siteUrl)}/searchAnalytics/query`, body);
@@ -566,6 +567,8 @@
       canPage: kind !== 'file',
       siteDaily: (s, e) => kind === 'api' ? cached(`${D.siteUrl}|${D.scope}|site|${s}|${e}`, () => apiDaily(['date'], s, e)) : Promise.resolve(inRange(D.C || [], s, e)),
       pageDaily: (url, s, e) => kind === 'api' ? cached(`${D.siteUrl}|page|${url}|${s}|${e}`, () => apiDaily(['date'], s, e, url)) : kind === 'demo' ? Promise.resolve(inRange(window.CW_DEMO.pageDaily(D, url), s, e)) : Promise.reject(new Error('An export has only whole-site daily totals. Connect Search Console to measure one page.')),
+      // one search on one page, by day (Today's actions impact check); Search Console only
+      queryDaily: kind === 'api' ? (url, q, s, e) => cached(`${D.siteUrl}|pq|${url}|${q}|${s}|${e}`, () => apiDaily(['date'], s, e, url, q)) : null,
       pageQueries: kind === 'api' ? (url, s, e) => cached(`${D.siteUrl}|q|${url}|${s}|${e}`, () => apiDaily(['query'], s, e, url)) : null,
       // Discover, Google News, last 24 hours and indexing (surfaces-view.js). Queries keep the analysed
       // folder or page; the device filter applies only where Search Console supports it.

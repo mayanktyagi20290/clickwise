@@ -54,6 +54,7 @@
       baseline: t.baseline && typeof t.baseline === 'object' ? t.baseline : null,
       created: clean(t.created, 40), updated: clean(t.updated, 40),
       history: Array.isArray(t.history) ? t.history.filter(h => h && STATUS[h.status]).slice(-30).map(h => ({ at: clean(h.at, 40), status: h.status })) : [],
+      query: clean(t.query, 300) || null, via: t.via === 'today' ? 'today' : null,
       outcome: t.outcome && typeof t.outcome === 'object' && t.outcome.verdict ? { verdict: clean(t.outcome.verdict, 30), relative: t.outcome.relative == null ? null : +t.outcome.relative, change: t.outcome.change == null ? null : +t.outcome.change, monthly: t.outcome.monthly == null || !isFinite(+t.outcome.monthly) ? null : +t.outcome.monthly, at: clean(t.outcome.at, 40), window: +t.outcome.window || null } : null
     };
   }
