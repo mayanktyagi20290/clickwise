@@ -213,7 +213,7 @@
   }
   // ───────────── in-page tab bars: one sidebar item per area, its screens as tabs ─────────────
   const TABS = {
-    opps: [['opps', 'All opportunities'], ['priorities', 'Priorities'], ['plan', 'Action plan'], ['quickwins', 'Almost page one'], ['ctr', 'Titles to rewrite'], ['cannibal', 'Competing pages'], ['decay', 'Losing ground'], ['opps-all', 'Evidence list']],
+    opps: [['opps', 'All opportunities'], ['priorities', 'Priorities'], ['plan', 'Action plan'], ['quickwins', 'Almost page one'], ['ctr', 'Titles to rewrite'], ['cannibal', 'Cannibalisation'], ['decay', 'Losing ground'], ['opps-all', 'Evidence list']],
     tasks: [['tasks', 'Action board'], ['fixes', 'Fix tracker']],
     perf: [['stats', 'Trends'], ['analysis', 'Full analysis'], ['queries', 'Queries'], ['pages', 'Pages'], ['sections', 'Site clusters']],
     analyst: [['ask', 'Ask'], ['ai', 'AI search visibility'], ['genai', 'Generative AI report'], ['intent', 'Search intent'], ['blog', 'Content intelligence']],

@@ -137,6 +137,36 @@
       r.impr = Math.round(c.impr * 0.92); r.clicks = Math.round(c.clicks * 2.6); r.pos = c.pos + 0.2; r.ctr = r.clicks / r.impr * 100;
     });
 
+    // Extra cases with fixed values (no random draws, so the rest of the sample stays the same):
+    // competing pages that need different fixes, and searches that name a year.
+    const fx = (q, path, clicks, impr, pos, pClicks, pImpr) => {
+      const url = host + path, r = { q, p: url, clicks, impr, ctr: clicks / impr * 100, pos };
+      QP.push(r);
+      const mergeIn = (list, key, k, c, i, ps) => { const o = list.find(x => x[key] === k); if (o) { const im = o.impr + i; o.pos = (o.pos * o.impr + ps * i) / im; o.clicks += c; o.impr = im; o.ctr = o.clicks / im * 100; } else list.push({ [key]: k, clicks: c, impr: i, ctr: c / i * 100, pos: ps }); };
+      mergeIn(Q, 'q', q, clicks, impr, pos); mergeIn(P, 'p', url.replace(/#.*/, ''), clicks, impr, pos);
+      if (pImpr) { mergeIn(prevQ, 'q', q, pClicks, pImpr, pos + 0.5); mergeIn(prevP, 'p', url.replace(/#.*/, ''), pClicks, pImpr, pos + 0.5); }
+    };
+    // same page with an #anchor: counted as /reviews/best-hiking-boots
+    fx('best hiking boots', '/reviews/best-hiking-boots#top-picks', 9, 240, 7.4, 8, 230);
+    // a tag listing competing with the gear page: canonical
+    fx('water filter for trekking', '/gear/water-filter', 38, 1900, 8.2, 41, 1850);
+    fx('water filter for trekking', '/tag/water-filter', 14, 1300, 11.5, 12, 1200);
+    fx('water filter tag', '/tag/water-filter', 1, 60, 14, 1, 55);
+    // a near copy of a blog post: merge and 301
+    fx('monsoon trekking tips', '/blog/monsoon-trek-tips', 22, 1500, 9.6, 25, 1450);
+    fx('monsoon trekking tips list', '/blog/monsoon-trek-tips', 4, 300, 12, 4, 280);
+    fx('monsoon trekking', '/blog/monsoon-trek-tips', 3, 200, 14, 3, 190);
+    // two pages both in the top 3: watch, don't merge
+    fx('hiking boots vs trail runners', '/gear/hiking-boots', 60, 900, 2.4, 55, 880);
+    // searches that name a year: next year's are rising, the post's address still says 2026
+    fx('best treks in india 2027', '/blog/best-treks-in-india-2026', 64, 3100, 6.8, 6, 420);
+    fx('best treks in india 2025', '/blog/best-treks-in-india-2026', 9, 700, 9.5, 30, 1500);
+    fx('best hiking boots 2027', '/reviews/best-hiking-boots', 31, 1700, 8.9, 2, 160);
+    fx('kedarkantha trek 2027', '/trails/himalaya/kedarkantha-trek', 40, 1250, 5.2, 4, 210);
+    fx('kedarkantha trek 2027 dates', '/trails/himalaya/kedarkantha-trek', 12, 520, 7.6, 0, 40);
+    fx('valley of flowers 2027 opening date', '/trails/himalaya/valley-of-flowers', 18, 640, 6.1, 1, 70);
+    Q.sort((a, b) => b.clicks - a.clicks); P.sort((a, b) => b.clicks - a.clicks);
+
     // daily series (90 days), totals ~= sum of pages + anonymised share
     const totalClicks = P.reduce((s, r) => s + r.clicks, 0) * 1.12;
     const totalImpr = P.reduce((s, r) => s + r.impr, 0) * 1.25;

@@ -1546,3 +1546,10 @@ pre.fx-t{font-size:12px;background:var(--sunk);padding:8px;border-radius:var(--r
 .fx-paste textarea{width:100%;margin:8px 0;font:inherit;font-size:13px}
 .fx-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .fx-row input{min-width:260px;padding:6px}
+/* cannibalisation fixes */
+.cn-fix{display:flex;flex-direction:column;gap:8px;padding:4px 0}
+.cn-row .tag{margin-right:4px}
+.cn-why{margin:3px 0 0 2px;color:var(--ink-2);line-height:1.45}
+.cn-why .btn-quiet{margin-left:6px;padding:2px 8px;font-size:12px}
+.cn-more>summary{cursor:pointer;padding:14px 18px;font-size:13px;color:var(--muted)}
+.cn-more>summary b{color:var(--ink)}
