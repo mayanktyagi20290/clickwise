@@ -70,7 +70,7 @@
         <td class="r num">${t.lost != null ? fmtN(t.lost) + ' lost' : t.hi ? ui.range(t.lo || 0, t.hi) : '—'}</td>
         <td class="r"><a class="btn-quiet" href="${link(t)}">Draft fix</a></td></tr>`).join('')}</tbody></table></div></section>`;
     };
-    const body = group('today', "Today's 5 actions", 'The same five as the dashboard.') + group('aio', 'AI Overview impact', 'Pages whose searches likely lost clicks to AI answers.') + group('other', 'Other priorities', 'Open priorities that point at one page, in score order.');
+    const body = group('today', "Today's 5 actions", 'The dashboard\'s actions that point at one page.') + group('aio', 'AI Overview impact', 'Pages whose searches likely lost clicks to AI answers.') + group('other', 'Other priorities', 'Open priorities that point at one page, in score order.');
     return { html: ui.head('Ready-to-paste fixes', 'For each action: a new title, meta description and FAQ answer built from the page\'s real searches, and the words those searches use that the page never does.') + settings() + (body || `<section class="panel"><p class="empty">No open action points at a single page in this analysis.</p></section>`), mount: mountSettings };
   }
 
@@ -79,7 +79,7 @@
     const row = (id, label, text, max, extra) => `<div class="fx-f"><div class="fx-fh"><b>${label}</b>${max ? ` <span class="fx-n ${text.length > max ? 'over' : ''}">${text.length} / ${max}</span>` : ''}${extra || ''}<button type="button" class="btn-quiet fx-cp" data-copy="${id}">Copy</button></div><p class="fx-t" id="${id}">${esc(text)}</p></div>`;
     const words = X.wordCount(d.faq.a);
     return `${row('fx-title', 'Title', d.title, X.LIMITS.titleMax)}${row('fx-meta', 'Meta description', d.meta, X.LIMITS.metaMax)}
-      ${row('fx-fq', 'FAQ question', d.faq.q, 0)}${row('fx-fa', 'FAQ answer', d.faq.a, 0, ` <span class="fx-n">${words} words</span>`)}
+      ${row('fx-fq', 'FAQ question', d.faq.q, 0)}${row('fx-fa', d.source === 'template' ? 'FAQ answer outline' : 'FAQ answer', d.faq.a, 0, d.source === 'template' ? '' : ` <span class="fx-n">${words} words</span>`)}
       <details class="fx-sch"><summary>FAQ as structured data (FAQPage JSON-LD)</summary><div class="fx-fh"><button type="button" class="btn-quiet fx-cp" data-copy="fx-schema">Copy</button></div><pre class="fx-t" id="fx-schema">${esc(X.faqSchema(d))}</pre></details>
       ${X.check(d).map(n => `<p class="td-note">${esc(n)}</p>`).join('')}`;
   };
@@ -99,7 +99,8 @@
       const r = (A.Q || D.Q || []).find(x => x.q === t.query);
       queries = [{ q: t.query, clicks: r ? r.clicks : 0, impr: r ? r.impr : 0, pos: r ? r.pos : null }];
     }
-    const tmpl = X.templateDraft({ queries, site: A.site || D.site, query: t.query });
+    const site = typeof D.site === 'string' ? D.site : '';
+    const tmpl = X.templateDraft({ queries, site, query: t.query });
     const head = `<nav class="crumbs" aria-label="Breadcrumb"><a href="#fix">Ready-to-paste fixes</a><span class="sep">/</span><span>${esc(t.path || t.url)}</span></nav>` +
       ui.head('Ready-to-paste fix', `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.path || t.url)}</a>${t.query ? ` · “${esc(t.query)}”` : ''}`);
     const act = t.action ? `<section class="panel"><div class="panel-b"><p>${t.label ? `<b>${esc(t.label)}:</b> ` : ''}${esc(t.action)}${t.hi ? ` <span class="tag gain">${esc(ui.range(t.lo || 0, t.hi))} clicks/month</span>` : ''}${t.id ? ` <a href="#opp?id=${encodeURIComponent(t.id)}">Full detail</a>` : ''}</p></div></section>` : '';
@@ -143,7 +144,7 @@
         aiBtn.disabled = true;
         try {
           const m = X.missing(queries, st.page, { isBrandWord });
-          const pr = X.prompt({ url: t.url, path: t.path, action: t.action, query: t.query, queries, page: st.mode === 'page' ? st.page : null, missing: m.words.map(x => x.w), site: A.site || D.site });
+          const pr = X.prompt({ url: t.url, path: t.path, action: t.action, query: t.query, queries, page: st.mode === 'page' ? st.page : null, missing: m.words.map(x => x.w), site });
           const r = await write(pr, s => { msg.textContent = s; });
           if (!r) return;
           const d = X.parseAI(r.text);

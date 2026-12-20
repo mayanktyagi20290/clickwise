@@ -105,7 +105,7 @@
   }
 
   // ── template drafts (no AI) ──
-  const brandOf = site => { const h = String(site || '').replace(/^sc-domain:/, '').replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/.]/)[0]; return h ? cap(h.replace(/[-_]+/g, ' ')) : ''; };
+  const brandOf = site => { const h = (typeof site === 'string' ? site : '').replace(/^sc-domain:/, '').replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/.]/)[0]; return h ? cap(h.replace(/[-_]+/g, ' ')) : ''; };
   const isQuestion = q => QWORD.test(String(q || '').trim());
   // ctx: { queries, site, query (the action's own search, optional) }
   function templateDraft(ctx) {
