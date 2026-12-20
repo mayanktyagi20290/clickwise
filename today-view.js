@@ -23,7 +23,7 @@
           <div class="td-fix"><a href="#opp?id=${encodeURIComponent(r.id)}"><b>${esc(r.label)}:</b></a> ${esc(r.fix)}</div>
         </div>
         <div class="td-gain"><b class="num">${range(r.lo, r.hi)}</b><small>clicks/month${r.kind === 'recovery' ? ' back' : ''}</small></div>
-        <button type="button" class="btn-quiet td-done" data-td-done="${esc(r.id)}" title="Mark done today and start the 14-day before/after check">✓ Done</button>
+        <div class="td-btns">${r.page ? `<a class="btn-quiet" href="#fix?id=${encodeURIComponent(r.id)}" title="Drafted title, meta and FAQ answer from this page's searches">Draft fix</a>` : ''}<button type="button" class="btn-quiet td-done" data-td-done="${esc(r.id)}" title="Mark done today and start the 14-day before/after check">✓ Done</button></div>
       </div>`).join('')
       : `<p class="flat">${P ? 'Nothing open with clicks to gain right now. Done items move to the impact check below.' : 'Priorities are still loading.'}</p>`;
     return `<section class="db-card td"><div class="db-h"><h2>Today's ${T.N} actions <small>· ${isMoney ? 'money pages first, then ' : ''}ranked by clicks you could add</small></h2><a href="${isMoney ? '#priorities' : '#decide?s=money'}">${isMoney ? 'All priorities' : 'Tag money pages'}</a></div>${body}</section>`;

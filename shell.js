@@ -157,7 +157,7 @@
         ${g.warnings && g.warnings.length ? `<h3>Warnings</h3>${list(g.warnings)}` : ''}
       </div>
       <footer>${g.task ? `<a class="btn-primary sm" href="#tasks?id=${encodeURIComponent(g.task.id)}">Open task</a>` : '<button type="button" class="btn-primary sm" id="dr-add">Add to Action Center</button>'}
-        <a class="btn-quiet" href="#opp?id=${encodeURIComponent(g.id)}">Full detail</a><a class="btn-quiet" href="#${esc(g.view)}">Open ${esc(g.typeLabel)} list</a></footer>`;
+        <a class="btn-quiet" href="#opp?id=${encodeURIComponent(g.id)}">Full detail</a>${g.page && g.page.url ? `<a class="btn-quiet" href="#fix?id=${encodeURIComponent(g.id)}">Draft fix</a>` : ''}<a class="btn-quiet" href="#${esc(g.view)}">Open ${esc(g.typeLabel)} list</a></footer>`;
     drawer.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); document.getElementById('dr-scrim').hidden = false;
     document.getElementById('dr-x').addEventListener('click', closeDrawer);
     const add = document.getElementById('dr-add');
