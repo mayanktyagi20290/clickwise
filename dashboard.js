@@ -113,12 +113,13 @@
   }
 
   V.dashboard = (A, D) => {
-    const DW = window.CW_DAYWISEVIEW, list = DW && D.C && D.C.length ? DW.rows(D.C).slice(-14) : [];
+    const TV = window.CW_TODAYVIEW, DW = window.CW_DAYWISEVIEW, list = DW && D.C && D.C.length ? DW.rows(D.C).slice(-14) : [];
     const html = `<div class="db">
       <header class="db-top"><div><h1>${hello()}${getName() ? ', ' + esc(getName()) : ''}! <button type="button" class="db-name" id="db-name" title="Set your name" aria-label="Set your name">✎</button></h1><p>Here is what is happening in search for <b>${esc(D.site)}</b>${D.source === 'demo' ? ' (sample data)' : ''}.</p></div><div class="db-clk"><span id="db-cd">${esc(clock().d)}</span><b id="db-ct">${esc(clock().t)}</b>${D.start && D.end ? `<small>Data: ${esc(fmtD(D.start))} – ${esc(fmtD(D.end))}</small>` : ''}</div></header>
       <div class="db-grid1"><section class="db-card db-brief"><div class="db-h"><h2><i class="db-dot"></i> Site Brief</h2><small>Built from your data · not AI-generated</small></div>${brief(A, D)}</section>${tiles(A, D)}</div>
       ${split(A)}
-      <div class="db-grid2">${todayCard(A)}${alertsCard(A, D)}</div>
+      ${TV ? TV.card(A, D) : ''}
+      <div class="db-grid2">${TV ? '' : todayCard(A)}${alertsCard(A, D)}${TV ? TV.impactCard(A, D) : ''}</div>
       <div class="db-grid2">${flowCard(A)}${recordsCard(DW && D.C && D.C.length ? DW.rows(D.C) : [])}</div>
       <div class="db-grid2">${moversCard(A, D)}${breadth(A)}</div>
       ${sections(A)}
@@ -140,6 +141,7 @@
       const nb = document.getElementById('db-name');
       if (nb) nb.addEventListener('click', () => { const n = window.prompt('Your name for the greeting (leave empty to remove)', getName()); if (n === null) return; try { localStorage.setItem(nameKey, n.trim().slice(0, 40)); } catch (e) { } window.dispatchEvent(new HashChangeEvent('hashchange')); });
       const tick = setInterval(() => { const a = document.getElementById('db-cd'), b = document.getElementById('db-ct'); if (!a || !b) return clearInterval(tick); const c = clock(); a.textContent = c.d; b.textContent = c.t; }, 20000);
+      if (TV) TV.mount(A, D, v);
       if (window.CW_WATCH) window.CW_WATCH.bindStars(v, () => window.dispatchEvent(new HashChangeEvent('hashchange')));
       if (DW) { const go = day => { location.hash = '#stats?tab=daywise&day=' + day; }; DW.bindRows(v, go); DW.chartMount(D, null, go); }
       const ps = A.posDist || [];
