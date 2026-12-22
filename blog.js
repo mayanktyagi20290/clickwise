@@ -268,7 +268,7 @@
       const what = kind === 'expand' ? `Expand ${lead.path}: add a section for each of these searches and make the title match the main one.`
         : kind === 'nopost' ? `Write a blog post that answers it. Today ${lead.path} shows for it at position ${lead.pos.toFixed(1)}; link the new post to that page.`
           : `Write a dedicated post. ${lead.path} only touches it (position ${lead.pos.toFixed(1)}), so link the new post from there.`;
-      return { key: o.key, q: lead.q, p: lead.p, path: lead.path, pos: lead.pos, impr: o.impr, clicks: o.clicks, gain: Math.round(o.gain), n: o.rows.length, kind, title: titleIdea(lead.q), what, also: o.rows.slice(1, 6).map(r => r.q), format: (fmtOfQuery(lead.q) || OTHER).name };
+      return { key: o.key, q: lead.q, p: lead.p, path: lead.path, pos: lead.pos, impr: o.impr, clicks: o.clicks, gain: Math.round(o.gain), n: o.rows.length, kind, title: kind === 'expand' ? 'New section: ' + cap(String(lead.q).replace(/\b(19|20)\d\d\b/g, '').replace(/\s+/g, ' ').trim()) : titleIdea(lead.q), what, also: o.rows.slice(1, 6).map(r => r.q), format: (fmtOfQuery(lead.q) || OTHER).name };
     }).sort((a, b) => b.gain - a.gain || b.impr - a.impr).slice(0, 60);
 
     // ── questions people ask: ready-made answers for AI answers and featured snippets ──

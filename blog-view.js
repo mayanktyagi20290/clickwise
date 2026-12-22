@@ -75,7 +75,7 @@
     // write next
     R.gaps.forEach(g => { g.imprM = Math.round(g.impr * m); g.alsoTxt = g.also.join(' '); });
     const gcols = [
-      { k: 'title', l: 'Post idea', f: g => `<b>${esc(g.title)}</b><br><small class="flat">for “${esc(g.q)}”${g.also.length ? ' and ' + g.also.slice(0, 3).map(x => '“' + esc(x) + '”').join(', ') : ''}</small>`, csv: g => g.title + ' | ' + [g.q].concat(g.also).join('; ') },
+      { k: 'title', l: 'Idea', f: g => `<b>${esc(g.title)}</b><br><small class="flat">for “${esc(g.q)}”${g.also.length ? ' and ' + g.also.slice(0, 3).map(x => '“' + esc(x) + '”').join(', ') : ''}</small>`, csv: g => g.title + ' | ' + [g.q].concat(g.also).join('; ') },
       { k: 'kind', l: 'Type', f: g => tag(GAP, g.kind), csv: g => GAP[g.kind][1] },
       { k: 'format', l: 'Kind of post', f: g => esc(g.format) },
       { k: 'imprM', l: 'Impressions a month', r: 1, f: g => fmtN(g.imprM) },
