@@ -40,8 +40,7 @@
     if (!total) return null;
     const share = n => sum(v.slice(0, n)) / total * 100, one = Math.max(1, Math.ceil(m.size * 0.01));
     const top10 = share(10), top1 = share(one);
-    // with few pages the top 10 is most of the site, so the verdict then rests on the top 1%
-    const worst = v.length > 50 ? Math.max(top10, top1) : top1;
+    const worst = Math.max(top10, top1);
     return { pages: m.size, clicked: v.length, top10, top1, onePct: one, level: worst > 40 ? 'high' : worst > 30 ? 'medium' : 'low' };
   }
   window.CW_EVERGREEN = { detect, concentration };

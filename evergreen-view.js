@@ -8,7 +8,7 @@
   const risk = c => {
     if (!c) return '';
     const word = { high: ['risk', 'High: a few pages hold the traffic'], medium: ['watch', 'Medium'], low: ['gain', 'Low: traffic is well spread'] }[c.level];
-    return `<div class="strip">${ui.stat(c.top10.toFixed(0) + '%', 'of page clicks from the top 10 pages')}${ui.stat(c.top1.toFixed(0) + '%', `from the top 1% (${fmtN(c.onePct)} pages)`)}${ui.stat(fmtN(c.clicked), `of ${fmtN(c.pages)} pages got a click`)}</div>
+    return `<div class="strip">${ui.stat(c.top10.toFixed(0) + '%', 'of page clicks from the top 10 pages')}${ui.stat(c.top1.toFixed(0) + '%', `from the top 1% (${fmtN(c.onePct)} page${c.onePct === 1 ? '' : 's'})`)}${ui.stat(fmtN(c.clicked), `of ${fmtN(c.pages)} pages got a click`)}</div>
       <section class="panel"><p><span class="tag ${word[0]}">Risk ${esc(word[1])}</span> A rough rule: under 30 to 40% on the top pages is comfortable. Above that, one ranking drop hurts a lot.</p></section>`;
   };
   V.evergreen = (A, D) => {
